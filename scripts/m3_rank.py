@@ -1,4 +1,4 @@
-"""Train a categorical Naive Bayes ranker and evaluate the frozen Publication split.
+"""Fit a Reference ranker on train and report MRR on the frozen valid split.
 
 python -m scripts.m3_rank --source data/m3-input --out data/m3-ranked
 Source layout: tables/<member>/{bibtex,references}.parquet, labels/splits.csv,
@@ -14,11 +14,15 @@ import os
 import re
 import tempfile
 import unicodedata
+from array import array
 from collections import Counter, defaultdict
+from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 import pyarrow.parquet as pq
 
+from scripts.m3_auto_match import ID_PATTERN, normalize, surnames
 from src.common.schema import from_records, write_table
 
 
@@ -32,20 +36,93 @@ def tokens(value):
     return set(re.findall(r"[^\W_]+", "".join(c for c in text if not unicodedata.combining(c))))
 
 
-def features(entry, ref):
-    """Discretize pair evidence, preserving missing values as a separate category."""
-    title, other = tokens(entry["title"]), tokens(ref["ref_title"])
-    authors = tokens(" ".join(entry["authors"] or []))
-    names = tokens(" ".join(ref["ref_authors"] or []))
-    year = str(ref["ref_submission_date"] or "")[:4]
-    date = min(2, abs(entry["year"] - int(year))) if entry["year"] and year.isdigit() else -1
-    source = " ".join(str(entry.get(k) or "") for k in ("url", "journal", "doi", "title"))
-    ids = re.findall(r"(?<!\w)(?:\d{4}\.\d{4,5}|[a-zA-Z.-]+/\d{7})(?:v\d+)?(?!\d)", source)
-    ids = {re.sub(r"v\d+$", "", rid).lower() for rid in ids}
-    def overlap(a, b):
-        return int(5 * len(a & b) / len(a | b)) if a and b else -1
-    return (overlap(title, other), overlap(authors, names), date,
-            int(ref["ref_arxiv_id"].lower() in ids) if ids else -1)
+DEFAULT_ALIASES = Path(__file__).resolve().parents[1] / "configs/m3-manual-aliases.json"
+VARIANTS = ("baseline", "strict-id", "title", "authors")
+LEGACY_ID = re.compile(r"(?<!\w)(?:\d{4}\.\d{4,5}|[a-zA-Z.-]+/\d{7})(?:v\d+)?(?!\d)")
+
+
+@dataclass
+class Evidence:
+    title: set
+    authors: set
+    year: int | None
+    ids: set
+    grams: set
+    family: set
+    first: set
+
+
+def prepare(row, variant, *, reference=False):
+    """Normalize once per entry or candidate before comparing pairs."""
+    prefix = "ref_" if reference else ""
+    title = row.get(prefix + "title") or ""
+    authors = row.get(prefix + "authors") or []
+    year = str(row.get("ref_submission_date") or "")[:4] if reference else str(row.get("year"))
+    ids = set()
+    if not reference:
+        source = " ".join(str(row.get(k) or "") for k in ("url", "journal", "doi", "title"))
+        pattern = LEGACY_ID if variant == "baseline" else ID_PATTERN
+        ids = {re.sub(r"v\d+$", "", rid.casefold()) for rid in pattern.findall(source)}
+    normalized = normalize(title) if variant in ("title", "authors") else ""
+    return Evidence(tokens(title), tokens(" ".join(authors)), int(year) if year.isdigit() else None,
+                    ids, {normalized[i:i+3] for i in range(len(normalized)-2)},
+                    surnames(authors) if variant == "authors" else set(),
+                    surnames(authors[:1]) if variant == "authors" else set())
+
+
+def overlap(left, right, *, containment=False):
+    if not left or not right:
+        return -1
+    common = len(left & right)
+    size = min(len(left), len(right)) if containment else len(left) + len(right) - common
+    return 5 * common // size
+
+
+def features(entry, ref, rid, variant):
+    """Return categorical evidence, with a separate bin for a missing observation."""
+    date = min(2, abs(entry.year - ref.year)) if None not in (entry.year, ref.year) else -1
+    names = (entry.family, ref.family) if variant == "authors" else (entry.authors, ref.authors)
+    result = (overlap(entry.title, ref.title), overlap(*names), date,
+              int(rid.casefold() in entry.ids) if entry.ids else -1)
+    if variant in ("title", "authors"):
+        result += (overlap(entry.grams, ref.grams, containment=True),)
+    if variant == "authors":
+        result += (overlap(*names, containment=True),
+                   int(entry.first == ref.first) if entry.first and ref.first else -1)
+    return result
+
+
+def fit(histograms, model):
+    """Aggregate identical training vectors, retaining the exact pair multiplicities."""
+    totals = [sum(hist.values()) for hist in histograms]
+    if not all(totals):
+        raise ValueError("Training requires positive and negative candidate pairs")
+    sizes = [7, 7, 4, 3, 7, 7, 3][:len(next(iter(histograms[0])))]
+    if model == "logistic":
+        from sklearn.linear_model import LogisticRegression
+
+        vectors, labels, weights = [], [], []
+        for label, hist in enumerate(histograms):
+            for vector, count in hist.items():
+                vectors.append(vector)
+                labels.append(label)
+                weights.append(count)
+        model_fit = LogisticRegression(max_iter=1000).fit(vectors, labels, sample_weight=weights)
+        coefficients = model_fit.coef_[0].tolist()
+        return lru_cache(None)(lambda vector: sum(x * w for x, w in zip(vector, coefficients)))
+
+    counts = [Counter(), Counter()]
+    for label, hist in enumerate(histograms):
+        for vector, count in hist.items():
+            for pair in enumerate(vector):
+                counts[label][pair] += count
+    weights = {}
+    for j, size in enumerate(sizes):
+        for value in range(-1, size-1):
+            pair = j, value
+            weights[pair] = math.log((counts[1][pair]+1)/(totals[1]+size)) - math.log(
+                (counts[0][pair]+1)/(totals[0]+size))
+    return lru_cache(None)(lambda vector: sum(weights[pair] for pair in enumerate(vector)))
 
 
 def check_evaluation_split(splits, group_size):
@@ -58,8 +135,28 @@ def check_evaluation_split(splits, group_size):
                 raise ValueError(f"{part}/{pool}: expected {group_size} Publications, got {actual}")
 
 
-def run(source, output, *, group_size=None, auto_file=None, key_maps=None):
+def check_range_quotas(splits, owners, group_size):
+    """Ensure each Range contributes one manual and one auto Publication per held-out split."""
+    members = set(owners.values())
+    if len(members) != group_size or owners.keys() != splits.keys():
+        raise ValueError("Expected every Publication to have a Range in the M2 tables")
+    for member in sorted(members):
+        member_split = {pid: row for pid, row in splits.items() if owners[pid] == member}
+        try:
+            check_evaluation_split(member_split, 1)
+        except ValueError as error:
+            raise ValueError(f"Invalid evaluation split for Range {member}: {error}") from error
+
+
+def run(source, output, *, group_size=None, auto_file=None, key_maps=None, final=False,
+        variant="strict-id", model="naive-bayes"):
     """Fit only on train pairs, score within Publication and write one shard per Range."""
+    if output.exists():
+        raise FileExistsError(output)
+    if variant not in VARIANTS or model not in ("naive-bayes", "logistic"):
+        raise ValueError(f"Unknown model or feature variant: {model}/{variant}")
+    if key_maps is None:
+        key_maps = json.loads(DEFAULT_ALIASES.read_text(encoding="utf-8"))
     splits = {}
     for r in read_csv(source / "labels/splits.csv"):
         pid = r["arxiv_id"]
@@ -104,7 +201,9 @@ def run(source, output, *, group_size=None, auto_file=None, key_maps=None):
             pid, rid = r["arxiv_id"], r["ref_arxiv_id"]
             if rid in refs[pid]:
                 raise ValueError(f"Duplicate reference: {pid}/{rid}")
-            refs[pid][rid] = r
+            refs[pid][rid] = prepare(r, variant, reference=True)
+    if group_size is not None:
+        check_range_quotas(splits, owners, group_size)
     # Manual sheets cover one Version; M2 also keeps entries from other Versions.
     # Resolve manual aliases using M2's per-Publication key_map for the sheet Version.
     aligned = {}
@@ -124,8 +223,9 @@ def run(source, output, *, group_size=None, auto_file=None, key_maps=None):
         raise ValueError("Automatic labels do not cover all BibTeX entries")
     if {pid for pid, _ in gold} != splits.keys() or owners.keys() != splits.keys():
         raise ValueError("Missing Publication in labels or M2 tables")
-    counts = [Counter(), Counter()]
-    totals = [0, 0]
+    histograms = [Counter(), Counter()]
+    train_vectors = {}
+    vector_ids = {}
     for key, entry in entries.items():
         pid = key[0]
         if key in unlabeled:
@@ -133,48 +233,55 @@ def run(source, output, *, group_size=None, auto_file=None, key_maps=None):
         if gold[key] and gold[key] not in refs[pid]:
             raise ValueError(f"Reference outside Publication: {key} -> {gold[key]}")
         if splits[pid]["partition"] == "train" and key not in abstentions:
+            evidence = prepare(entry, variant)
+            indices = array("I")
             for rid, ref in refs[pid].items():
-                y = int(gold[key] == rid)
-                totals[y] += 1
-                counts[y].update(enumerate(features(entry, ref)))
-    if not all(totals):
-        raise ValueError("Training requires positive and negative candidate pairs")
-    # Add-one likelihood ratios. Class priors are constant within each ranking.
-    weights = {}
-    for j, domain in enumerate((range(-1,6), range(-1,6), range(-1,3), range(-1,2))):
-        for value in domain:
-            weights[j,value] = math.log((counts[1][j,value]+1)/(totals[1]+len(domain))) - math.log(
-                (counts[0][j,value]+1)/(totals[0]+len(domain)))
+                vector = features(evidence, ref, rid, variant)
+                indices.append(vector_ids.setdefault(vector, len(vector_ids)))
+                histograms[int(gold[key] == rid)][vector] += 1
+            train_vectors[key] = indices
+    score = fit(histograms, model)
+    train_scores = [score(vector) for vector in vector_ids]
     rows = defaultdict(list)
-    metrics = defaultdict(lambda: {"entries": 0, "rr_sum": 0.0, "n_with_target": 0, "n_with_empty": 0})
+    pool_stats = defaultdict(lambda: {"entries": 0, "rr_sum": 0.0, "n_with_target": 0, "n_with_empty": 0})
     for key, entry in sorted(entries.items()):
         pid, cite = key
         part = splits[pid]["partition"]
         candidates = refs[pid]
-        scores = {rid: sum(weights[pair] for pair in enumerate(features(entry, ref)))
-                  for rid, ref in candidates.items()}
+        if key in train_vectors:
+            scores = dict(zip(candidates, (train_scores[i] for i in train_vectors.pop(key))))
+        else:
+            evidence = prepare(entry, variant)
+            scores = {rid: score(features(evidence, ref, rid, variant))
+                      for rid, ref in candidates.items()}
         top = sorted(scores, key=lambda rid: (-scores[rid], rid))[:5]
-        stat = metrics[part]
-        stat["entries"] += 1
         truth = gold.get(key)
-        if key in unlabeled:
-            stat["unlabeled_manual_entries"] = stat.get("unlabeled_manual_entries", 0) + 1
-        if truth is not None:
-            stat["n_with_target"] += 1
-        if truth is not None or (key in gold and splits[pid]["pool"] == "manual"):
-            stat["n_with_empty"] += 1
-        if truth in top:
-            stat["rr_sum"] += 1 / (1 + top.index(truth))
+        if final or part != "test":
+            stat = pool_stats[part, splits[pid]["pool"]]
+            stat["entries"] += 1
+            if key in unlabeled:
+                stat["unlabeled_manual_entries"] = stat.get("unlabeled_manual_entries", 0) + 1
+            if truth is not None:
+                stat["n_with_target"] += 1
+            if truth is not None or (key in gold and splits[pid]["pool"] == "manual"):
+                stat["n_with_empty"] += 1
+            if truth in top:
+                stat["rr_sum"] += 1 / (1 + top.index(truth))
         rows[owners[pid]].append(dict(arxiv_id=pid, citation_key=cite, partition=part,
             groundtruth_arxiv_id=truth, **{f"cand_{i}": rid for i,rid in enumerate(top,1)}))
-    if set(metrics) != {"train","valid","test"}:
+    if {r["partition"] for r in splits.values()} != {"train", "valid", "test"}:
         raise ValueError("Expected non-empty train, valid and test")
-    for stat in metrics.values():
-        stat["mrr_at_5"] = stat["rr_sum"] / stat["n_with_target"] if stat["n_with_target"] else None
-        stat["mrr_at_5_with_empty"] = stat["rr_sum"] / stat["n_with_empty"] if stat["n_with_empty"] else None
+    metrics = {}
+    for part in sorted({part for part, _ in pool_stats}):
+        pools = {pool: stat for (p, pool), stat in pool_stats.items() if p == part}
+        total = Counter()
+        for stat in pools.values():
+            total.update(stat)
+        for stat in [total, *pools.values()]:
+            for name, denominator in [("mrr_at_5", "n_with_target"), ("mrr_at_5_with_empty", "n_with_empty")]:
+                stat[name] = stat["rr_sum"] / stat[denominator] if stat[denominator] else None
+        metrics[part] = dict(total, by_pool=pools)
     output.parent.mkdir(parents=True, exist_ok=True)
-    if output.exists():
-        raise FileExistsError(output)
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
         stage = Path(temp)/"result"
         for member, records in rows.items():
@@ -193,13 +300,17 @@ def main():
     parser.add_argument("--auto-file", help="Active CSV filename under labels/auto/")
     parser.add_argument("--revision", help="HF dataset revision to evaluate with --hf")
     parser.add_argument("--key-maps", type=Path, help="JSON mapping Publication to sheet-Version M2 citation aliases")
+    parser.add_argument("--final", action="store_true", help="Include held-out test metrics")
+    parser.add_argument("--variant", choices=VARIANTS, default="strict-id")
+    parser.add_argument("--model", choices=("naive-bayes", "logistic"), default="naive-bayes")
     args = parser.parse_args()
-    key_maps = json.loads(args.key_maps.read_text(encoding="utf-8")) if args.key_maps else {}
+    key_maps = json.loads(args.key_maps.read_text(encoding="utf-8")) if args.key_maps else None
     if args.auto_file and (Path(args.auto_file).name != args.auto_file or not args.auto_file.endswith(".csv")):
         parser.error("--auto-file must name one CSV under labels/auto/")
     if args.revision and not args.hf:
         parser.error("--revision requires --hf")
-    source = args.source
+    options = dict(group_size=5, auto_file=args.auto_file, key_maps=key_maps,
+                   final=args.final, variant=args.variant, model=args.model)
     if args.hf:
         os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")
         from huggingface_hub import HfApi, hf_hub_download
@@ -221,9 +332,9 @@ def main():
                 hf_hub_download(repo, name, repo_type="dataset", revision=revision,
                                 token=settings.hf_token, local_dir=directory)
             print("Dataset revision:", revision)
-            print(json.dumps(run(Path(directory), args.out, group_size=5, auto_file=args.auto_file, key_maps=key_maps), indent=2))
+            print(json.dumps(run(Path(directory), args.out, **options), indent=2))
         return
-    print(json.dumps(run(source, args.out, group_size=5, auto_file=args.auto_file, key_maps=key_maps), indent=2))
+    print(json.dumps(run(args.source, args.out, **options), indent=2))
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 """End-to-end fixture for the issue 68 ranker."""
 import csv
+import json
 
 import pyarrow.parquet as pq
 import pytest
@@ -33,6 +34,10 @@ def test_train_only_ranking_and_empty_gold(tmp_path, monkeypatch):
     output = tmp_path/"out"
     metrics = run(root,output)
     assert metrics["valid"]["mrr_at_5"] == 1
+    assert set(json.loads((output/"metrics.json").read_text())) == {"train", "valid"}
+    assert "test" not in metrics
+    metrics = run(root, tmp_path/"final", final=True, model="logistic")
+    assert metrics["test"]["by_pool"]["manual"]["mrr_at_5"] == 1
     assert metrics["test"]["mrr_at_5"] == 1
     assert metrics["test"]["mrr_at_5_with_empty"] == 0.5
     assert metrics["test"]["n_with_target"] == 1
@@ -60,7 +65,7 @@ def test_train_only_ranking_and_empty_gold(tmp_path, monkeypatch):
     rewrite("manual/lieu.csv", labels[:-2])
     rewrite("auto/run.csv", [dict(row, confidence="sure" if row["ref_arxiv_id"] else "unsure")
                              for row in labels[-2:]])
-    stat = run(root, tmp_path / "auto-out")["test"]
+    stat = run(root, tmp_path / "auto-out", final=True)["test"]
     assert stat["entries"] == 2 and stat["n_with_empty"] == stat["n_with_target"] == 1
     assert stat["mrr_at_5_with_empty"] == stat["mrr_at_5"] == 1
 
@@ -70,15 +75,13 @@ def test_train_only_ranking_and_empty_gold(tmp_path, monkeypatch):
     from unittest.mock import Mock
     splits[0]["partition"], splits[-1]["partition"] = "test", "train"
     rewrite("splits.csv", splits)
-    observed = Mock(wraps=m3_rank.features)
-    monkeypatch.setattr(m3_rank, "features", observed)
+    observed = Mock(wraps=m3_rank.fit)
+    monkeypatch.setattr(m3_rank, "fit", observed)
     run(root, tmp_path / "auto-train")
-    # Six predictions x two candidates, plus one known train target x two candidates.
-    assert observed.call_count == 14
-    observed.reset_mock()
+    assert [sum(h.values()) for h in observed.call_args.args[0]] == [1, 1]
     rewrite("auto/run.csv", [dict(row, confidence="sure") for row in labels[-2:]])
     run(root, tmp_path / "sure-train")
-    assert observed.call_count == 16
+    assert [sum(h.values()) for h in observed.call_args.args[0]] == [3, 1]
 
     # Alias in the manual sheet and an M2 entry from outside that sheet.
     manual = [dict(row) for row in labels[:-2]]
@@ -86,7 +89,7 @@ def test_train_only_ranking_and_empty_gold(tmp_path, monkeypatch):
     rewrite("manual/lieu.csv", manual[1:] + [manual[0]])
     extra = dict(entries[0], citation_key="other-version")
     write_table(from_records([*entries, extra], "bibtex"), "bibtex", root/"tables/lieu/bibtex.parquet")
-    metrics = run(root, tmp_path/"aligned", key_maps={ids[0]: {"old-a": "a"}})
+    metrics = run(root, tmp_path/"aligned", final=True, key_maps={ids[0]: {"old-a": "a"}})
     assert metrics["test"]["entries"] == 3
     assert metrics["test"]["unlabeled_manual_entries"] == 1
     assert metrics["test"]["n_with_empty"] == 2
@@ -104,3 +107,28 @@ def test_group_split_counts_publications_across_ranges():
     splits.pop(("valid", "auto", 0))
     with pytest.raises(ValueError, match="valid/auto"):
         check_evaluation_split(splits, 5)
+
+
+def test_pair_evidence_for_short_titles_names_and_ids():
+    from scripts.m3_rank import prepare, features
+
+    row = dict(title="Graph theory", authors=["Smith, K."], journal="pages 2301.12345")
+    ref = prepare(dict(ref_title="Graph theory: an introduction", ref_authors=["Kyle Smith", "T. Fox"]),
+                  "authors", reference=True)
+    evidence = features(prepare(row, "authors"), ref, "2301.12345", "authors")
+    assert evidence[3:] == (-1, 5, 5, 1)
+    row["url"] = "https://arxiv.org/abs/2301.12345v2"
+    assert features(prepare(row, "authors"), ref, "2301.12345", "authors")[3] == 1
+
+
+def test_range_quota_rejects_globally_balanced_split():
+    from scripts.m3_rank import check_range_quotas
+
+    splits = {(part, pool, member): dict(partition=part, pool=pool)
+              for part in ("valid", "test") for pool in ("manual", "auto")
+              for member in ("bao", "minh")}
+    owners = {key: key[2] for key in splits}
+    check_range_quotas(splits, owners, 2)
+    owners["valid", "auto", "minh"] = "bao"
+    with pytest.raises(ValueError, match="Range bao: valid/auto"):
+        check_range_quotas(splits, owners, 2)
