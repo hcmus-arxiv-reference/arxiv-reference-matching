@@ -1,0 +1,91 @@
+{
+  "_ghi_chu": "Số liệu của poster A2 (scripts/build_poster.py). Mỗi khối ghi nguồn; sửa số ở đây rồi build lại, không sửa tay trong .pptx.",
+  "header": {
+    "title": "Ghép BibTeX entry với Reference\ntrên 25.000 bài arXiv",
+    "subtitle": "Đồ án Nhập môn Khoa học Dữ liệu · Nhóm 3 KHDL24 · Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM",
+    "members": [
+      {"name": "Nguyễn Thành Bảo", "mssv": "", "role": "nhóm trưởng"},
+      {"name": "Võ Nhật Liệu", "mssv": ""},
+      {"name": "Hồ Hữu Nghiêm", "mssv": ""},
+      {"name": "Đỗ Ngọc Hải", "mssv": ""},
+      {"name": "Ngô Hoàng Minh", "mssv": ""}
+    ]
+  },
+  "links": {
+    "repo": "https://github.com/hcmus-arxiv-reference/arxiv-reference-matching",
+    "book": "https://hcmus-arxiv-reference.github.io/Jupyter-Notebook-report-for-mile1/",
+    "dataset": "https://huggingface.co/datasets/hcmus-arxiv-reference/arxiv-reference-matching"
+  },
+  "m1": {
+    "_nguon": "Book m1/ket-qua và m1/hieu-nang (snapshot 20–26/11, benchmark Colab m1-bench-v4/v5)",
+    "assigned": 25000,
+    "complete": 24948,
+    "versions": 40955,
+    "versions_tex": 38320,
+    "references_rows": 483082,
+    "s2_rows": 1009406,
+    "total_hours": 56.60,
+    "size_cut_min": 91.5,
+    "size_cut_max": 94.9,
+    "ranges": [
+      {"range": "2508.02872", "hours": 9.34, "versions": 7811},
+      {"range": "2409.18594", "hours": 10.21, "versions": 8510},
+      {"range": "2409.08594", "hours": 12.07, "versions": 8093},
+      {"range": "2412.08848", "hours": 12.38, "versions": 8127},
+      {"range": "2410.08025", "hours": 12.60, "versions": 8414}
+    ],
+    "request_gap_s": 3.1,
+    "old_range_hours": 73.59,
+    "new_range_hours": 12.07
+  },
+  "m2": {
+    "_nguon": "Book m2/tich-hop (lượt 27/11, commit f1972ad, 5 Range)",
+    "versions_parsed": 36256,
+    "versions_with_tex": 38285,
+    "parse_rate": 94.7,
+    "versions_parsed_before": 34933,
+    "elements_before": 14418891,
+    "elements_after": 9857055,
+    "bibtex_before": 19118736,
+    "bibtex_after": 1079898,
+    "minutes": 75,
+    "failed": 2029
+  },
+  "m3": {
+    "_nguon": "labels/ trên HF nhóm (revision 8636c51), PR #80 (matcher), PR #89 (Naive Bayes). MRR test: điền sau lượt chạy cuối của #89.",
+    "manual_pubs": 25,
+    "manual_entries": 1194,
+    "manual_pairs": 845,
+    "manual_empty": 349,
+    "auto_pubs": 2496,
+    "auto_rows": 122345,
+    "auto_precision": 99.73,
+    "auto_recall": 93.45,
+    "auto_eval_entries": 595,
+    "splits": [
+      {"partition": "train", "manual": 15, "auto": 2486},
+      {"partition": "valid", "manual": 5, "auto": 5},
+      {"partition": "test", "manual": 5, "auto": 5}
+    ],
+    "model": "Naive Bayes phân loại trên 4 đặc trưng rời rạc",
+    "mrr_valid": 1.0,
+    "mrr_valid_with_empty": 0.7827,
+    "mrr_valid_n": "245/245",
+    "mrr_valid_with_empty_n": "245/313",
+    "mrr_test": null,
+    "mrr_test_with_empty": null
+  },
+  "features": {
+    "_nguon": "features() của scripts/m3_rank.py (#89) trên 15 bài gán tay thuộc train, bảng bibtex/references sau #90; 730 entry, 31.725 cặp, 535 cặp đúng",
+    "pairs": 31725,
+    "positives": 535,
+    "rows": [
+      {"name": "Tiêu đề", "calc": "Jaccard từ tiêu đề, chia 5 mức", "why": "Tiêu đề trùng hoàn toàn: 515/515 cặp là cặp đúng"},
+      {"name": "Tác giả", "calc": "Jaccard tên tác giả, 5 mức", "why": "Mức ≥ 4/5: 105/109 cặp đúng; mức 0: 16/30.610"},
+      {"name": "Năm", "calc": "|năm entry − năm S2|, 0/1/≥ 2", "why": "Lệch 0 năm: 11,9% cặp đúng; lệch ≥ 2: 0,25%"},
+      {"name": "arXiv ID", "calc": "ID trong url/journal/doi trùng ứng viên", "why": "Trùng ID: 99/99 cặp là cặp đúng"}
+    ],
+    "title_buckets": {"labels": ["0", "1", "2", "3", "4", "5"], "rate": [0.0000, 0.0000, 0.0161, 0.4000, 0.7500, 1.0000]},
+    "author_buckets": {"labels": ["0", "1", "2", "3", "4", "5"], "rate": [0.0005, 0.1553, 0.6642, 0.8333, 0.9787, 0.9516]}
+  }
+}
