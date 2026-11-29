@@ -6,3 +6,4 @@ filelock>=3.10
 psutil>=5.9
 bibtexparser==2.1.0
 rapidfuzz>=3.9,<4
+scikit-learn>=1.4,<2
