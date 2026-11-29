@@ -189,7 +189,8 @@ Script kiểm:
 - mỗi bài có ≥ 20 dòng và mọi dòng đã có `confidence`;
 - in tổng số entry, số khớp, số rỗng, số `unsure` để báo trong nhóm.
 
-Dùng thêm số cặp ghép được của từng bài để đối chiếu ngưỡng tại mục 1.
+Trong phần tóm tắt của script, kiểm tra số ở cột **khớp** đạt ≥ 20 cho từng bài.
+Điều kiện ≥ 20 dòng mà script tự kiểm bao gồm cả các dòng không có cặp khớp.
 
 Không còn lỗi thì `--out` ghi ra file sạch chỉ gồm 6 cột nhãn. File này là file để upload.
 
@@ -230,7 +231,6 @@ Chạy trên nhánh có matcher và cấu hình dataset nhóm trong `.env`:
 
 ```bash
 python scripts/m3_auto_match.py --hf --out outputs/m3-group
-
 ```
 
 Script đọc nhãn tay và các bảng `papers`, `bibtex`, `references` từ cùng một
@@ -254,6 +254,9 @@ nhãn tay thuộc tập `train`.
 - Nếu đã có `labels/splits.csv` trên dataset nhóm, matcher dùng lại cách chia đó khi
   khớp với dữ liệu đầu vào. Khi nhóm thay Publication trong pool gán tay, cần chốt
   lại file chia tập trước khi chạy lượt đánh giá chính thức.
+- Chuyển nhãn của bài bị thay sang `labels/archived/`, ghi lý do trong cột
+  `note` và chỉ giữ nhãn của bài hiện hành trong `labels/manual/` để matcher
+  và ranker đọc đúng pool gán tay.
 
 ## 9. Ước lượng công sức
 
