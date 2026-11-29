@@ -7,7 +7,7 @@ import pytest
 pptx = pytest.importorskip("pptx")
 pytest.importorskip("segno")
 
-from scripts.build_poster import H, W, build, so  # noqa: E402
+from scripts.build_poster import BOTTOM, FOOTER_H, H, PENDING, W, build, mrr, so  # noqa: E402
 
 CONFIG = Path(__file__).resolve().parents[1] / "configs" / "poster.json"
 
@@ -26,7 +26,19 @@ def test_single_portrait_a2_page(tmp_path):
     # A2 dọc: 420 × 594 mm.
     assert round(deck.slide_width / 914400 * 25.4) == 420
     assert round(deck.slide_height / 914400 * 25.4) == 594
-    assert footer_y + 1.0 <= H - 0.3 and W < H
+    assert footer_y + FOOTER_H <= H - BOTTOM and W < H
     texts = " ".join(s.text_frame.text for s in deck.slides[0].shapes if s.has_text_frame)
     assert "MRR@5" in texts and "25.000" in texts
+    # Đề M3: poster phải trình bày định dạng nhãn.
+    assert "Định dạng nhãn" in texts and "ref_arxiv_id" in texts
+
+
+def test_dataset_link_points_to_public_dataset():
+    links = json.loads(CONFIG.read_text(encoding="utf-8"))["links"]
+    assert links["dataset"].endswith("/hcmus-arxiv-reference/arxiv_reference_matching_dataset")
+
+
+def test_missing_measurement_is_marked_pending():
+    assert mrr(None) == PENDING
+    assert mrr(0.7323) == "0,732"
 
