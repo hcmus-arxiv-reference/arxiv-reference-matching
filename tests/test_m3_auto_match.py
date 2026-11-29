@@ -71,19 +71,55 @@ def test_publication_split_reproducible_and_frozen():
     members = list("abcde")
     owners = {f"{m}{i}": m for m in members for i in range(5)}
     manual = set(owners)
-    available = [f"auto{i}" for i in range(40)]
+    available = [f"{member}-auto{i}" for member in members for i in range(8)]
+    owners.update({pid: pid[0] for pid in available})
     rows = publication_splits(manual, available, owners, members, 12)
     assert rows == publication_splits(manual, reversed(available), owners, reversed(members), 12)
     counts = Counter((r["pool"], r["partition"]) for r in rows)
     assert counts == {("manual", "test"): 5, ("manual", "valid"): 5, ("manual", "train"): 15,
                       ("auto", "test"): 5, ("auto", "valid"): 5, ("auto", "train"): 2}
     for member in members:
-        parts = [r["partition"] for r in rows if owners.get(r["arxiv_id"]) == member]
+        parts = [r["partition"] for r in rows
+                 if r["pool"] == "manual" and owners[r["arxiv_id"]] == member]
         assert sorted(parts) == ["test", "train", "train", "train", "valid"]
+        auto_holdouts = [r["partition"] for r in rows if r["pool"] == "auto"
+                         and owners[r["arxiv_id"]] == member and r["partition"] != "train"]
+        assert sorted(auto_holdouts) == ["test", "valid"]
     assert len({r["arxiv_id"] for r in rows}) == len(rows)
     assert rows == publication_splits(manual, available, owners, members, 12, rows)
     with pytest.raises(ValueError):
         publication_splits(manual, available, owners, members, 12, rows + rows[:1])
+
+
+def test_rebalance_auto_preserves_manual_labels_and_selected_pool():
+    from scripts.m3_auto_match import publication_splits
+
+    members = ["a", "b", "c"]
+    manual = {f"{member}{i}" for member in members for i in range(5)}
+    selected = [f"{member}-auto{i}" for member in members for i in range(4)]
+    available = selected + ["a-unused"]
+    owners = {pid: pid[0] for pid in sorted(manual) + available}
+    rows = publication_splits(manual, selected, owners, members, len(selected))
+    original = {r["arxiv_id"]: r["partition"] for r in rows}
+    overrides = {}
+    for recipient, part in [("b", "valid"), ("c", "test")]:
+        donor_train = next(pid for pid in selected if owners[pid] == "a"
+                           and original[pid] == "train" and pid not in overrides)
+        recipient_holdout = next(pid for pid in selected if owners[pid] == recipient
+                                 and original[pid] == part)
+        overrides.update({donor_train: part, recipient_holdout: "train"})
+    frozen = [dict(r, partition=overrides.get(r["arxiv_id"], r["partition"])) for r in rows]
+    with pytest.raises(ValueError, match="--rebalance-auto"):
+        publication_splits(manual, available, owners, members, len(selected), frozen)
+    repaired = publication_splits(manual, available, owners, members, len(selected), frozen,
+                                  rebalance_auto=True)
+    assert {r["arxiv_id"] for r in repaired if r["pool"] == "auto"} == set(selected)
+    assert [r for r in repaired if r["pool"] == "manual"] == [
+        r for r in rows if r["pool"] == "manual"
+    ]
+    assert sum(a["partition"] != b["partition"] for a, b in zip(frozen, repaired)) == 4
+    assert repaired == publication_splits(manual, available, owners, members, len(selected),
+                                          repaired)
 
 
 @pytest.mark.parametrize("archive,expected", [("arXiv", "explicit_id"), ("", "explicit_id"),
