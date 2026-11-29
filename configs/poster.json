@@ -4,11 +4,11 @@
     "title": "Ghép BibTeX entry với Reference\ntrên 25.000 bài arXiv",
     "subtitle": "Đồ án Nhập môn Khoa học Dữ liệu · Nhóm 3 KHDL24 · Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM",
     "members": [
-      {"name": "Nguyễn Thành Bảo", "mssv": "", "role": "nhóm trưởng"},
-      {"name": "Võ Nhật Liệu", "mssv": ""},
-      {"name": "Hồ Hữu Nghiêm", "mssv": ""},
-      {"name": "Đỗ Ngọc Hải", "mssv": ""},
-      {"name": "Ngô Hoàng Minh", "mssv": ""}
+      {"name": "Nguyễn Thành Bảo", "mssv": "24120023", "role": "nhóm trưởng"},
+      {"name": "Võ Nhật Liệu", "mssv": "24120368"},
+      {"name": "Hồ Hữu Nghiêm", "mssv": "24120390"},
+      {"name": "Đỗ Ngọc Hải", "mssv": "24120300"},
+      {"name": "Ngô Hoàng Minh", "mssv": "24120381"}
     ]
   },
   "links": {
