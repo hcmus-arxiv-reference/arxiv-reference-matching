@@ -36,7 +36,7 @@ Báo cáo (Jupyter Book):
   95,95%; còn 6 Version lỗi và 5 citation key thiếu entry (key vắng trong `.bib` của
   tác giả). Cả 5 Range (24/11, commit `c813d20`, có chọn file gốc theo ADR 0005):
   22.833/24.977 Publication parse đủ (91,4%). Interface: [m2-interfaces](docs/m2-interfaces.md).
-- **M3 – Matching:** đang làm. Việc còn lại, người phụ trách và hạn nằm trong
+- **M3 – Matching:** xem [phân tích đặc trưng, mô hình và MRR@5 chính thức](docs/m3-xep-hang.md) và [quy ước gán nhãn](docs/m3-gan-nhan.md). Việc còn lại, người phụ trách và hạn nằm trong
   milestone ["Nộp bài 27/11"](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/milestone/2).
 - Tag đã chốt: `m1-crawl-v1` (Engine M1), `m1-bench-v5` (code benchmark Colab;
   `m1-bench-v1` đến `m1-bench-v4` đã thay thế).
