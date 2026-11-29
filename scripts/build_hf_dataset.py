@@ -177,7 +177,7 @@ def build(source: Path, out: Path, members: tuple[str, ...] = MEMBERS) -> dict[s
         return {"counts": counts, "errors": errors, "files": []}
     files = []
     for name, table in tables.items():
-        files += [str(p.relative_to(out)) for p in write_shards(table, out / "data" / name)]
+        files += [p.relative_to(out).as_posix() for p in write_shards(table, out / "data" / name)]
     (out / "README.md").write_text(dataset_card(counts, members), encoding="utf-8")
     return {"counts": counts, "errors": [], "files": files}
 
