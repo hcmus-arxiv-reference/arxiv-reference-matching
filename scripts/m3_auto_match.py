@@ -261,8 +261,10 @@ def selected_rows(path, ids, columns):
                          filters=[("arxiv_id", "in", sorted(ids))]).to_pylist()
 
 
-def publication_splits(manual, available, owners, members, required, frozen=()):
+def publication_splits(manual, available, owners, members, required, frozen=(), *,
+                       rebalance_auto=False):
     """Reuse published assignments or draw reproducible holdouts by Publication."""
+    members = sorted(members)
     rng = random.Random(SEED)
     assigned = {"manual": {}, "auto": {}}
     seen = set()
@@ -288,25 +290,59 @@ def publication_splits(manual, available, owners, members, required, frozen=()):
 
     if assigned["manual"] and assigned["manual"].keys() != manual:
         raise ValueError("Split đã chốt không phủ đúng pool manual.")
-    for member in sorted(members):
+    for member in members:
         ids = {pid for pid in manual if owners[pid] == member}
         if len(ids) < 5:
             raise ValueError(f"{member}: thiếu bài gán tay.")
         assign(ids, "manual", 1)
 
     available = set(available) - manual
-    if assigned["auto"]:
-        selected = set(assigned["auto"])
-        if not selected <= available or len(selected) < required:
+    auto = assigned["auto"]
+    if auto:
+        if not auto.keys() <= available or len(auto) < required:
             raise ValueError("Pool auto đã chốt không đủ độ phủ hoặc thiếu BibTeX.")
+    auto_rng = random.Random(SEED)
+    partitions = ("test", "valid")
+    by_member = defaultdict(list)
+    for pid in sorted(auto or available):
+        by_member[owners[pid]].append(pid)
+
+    holdouts = {}
+    for member in members:
+        candidates = by_member[member]
+        if len(candidates) < len(partitions):
+            raise ValueError(f"{member}: pool auto cần ít nhất 2 bài để chia valid và test.")
+        auto_rng.shuffle(candidates)
+        if auto:
+            existing = {
+                part: [pid for pid in candidates if auto[pid] == part]
+                for part in partitions
+            }
+            if not rebalance_auto and any(len(ids) != 1 for ids in existing.values()):
+                raise ValueError(f"{member}: split auto đã chốt cần đúng 1 bài mỗi tập valid/test. "
+                                 "Dùng --rebalance-auto để sửa quota.")
+            keep = {ids[0]: part for part, ids in existing.items() if ids}
+            remaining = iter(pid for pid in candidates if pid not in keep)
+            for part in partitions:
+                if not existing[part]:
+                    keep[next(remaining)] = part
+            holdouts.update(keep)
+        else:
+            holdouts.update(zip(candidates[:len(partitions)], partitions))
+
+    if not auto:
+        train = auto_rng.sample(sorted(available - holdouts.keys()),
+                                max(required - len(holdouts), 0))
+        auto.update(dict.fromkeys(train, "train"))
+        auto.update(holdouts)
     else:
-        selected = set(random.Random(SEED).sample(sorted(available), required))
-    assign(selected, "auto", 5)
+        for pid in auto:
+            auto[pid] = holdouts.get(pid, "train")
     return [dict(arxiv_id=pid, pool=pool, partition=mapping[pid])
             for pool, mapping in assigned.items() for pid in sorted(mapping)]
 
 
-def team(output):
+def team(output, *, rebalance_auto=False):
     from huggingface_hub import HfApi, hf_hub_download
 
     settings = get_settings()
@@ -353,7 +389,8 @@ def team(output):
         raise ValueError(f"Cần {required} bài auto nhưng chỉ {len(available)} bài có entry M2.")
     frozen = (read_csv(download("labels/splits.csv"))
               if "labels/splits.csv" in present else [])
-    splits = publication_splits(manual, available, owners, members, required, frozen)
+    splits = publication_splits(manual, available, owners, members, required, frozen,
+                                rebalance_auto=rebalance_auto)
     selected = {r["arxiv_id"] for r in splits if r["pool"] == "auto"}
     train = {r["arxiv_id"] for r in splits if r["partition"] == "train"}
     evaluation = {key: truth for key, truth in gold.items() if key[0] in train}
@@ -420,18 +457,23 @@ def main():
     modes = parser.add_mutually_exclusive_group(required=True)
     modes.add_argument("--pilot-sheet", type=Path)
     modes.add_argument("--hf", action="store_true")
+    parser.add_argument("--rebalance-auto", action="store_true",
+                        help="Sửa quota valid/test theo Range trong pool auto đã chốt.")
     parser.add_argument("--labels", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     if args.pilot_sheet and not args.labels:
         parser.error("--pilot-sheet cần --labels")
+    if args.rebalance_auto and not args.hf:
+        parser.error("--rebalance-auto cần --hf")
     if args.out.exists():
         parser.error(f"{args.out} đã tồn tại. Dùng thư mục --out mới.")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=args.out.parent) as tmp:
         output = Path(tmp) / "result"
         output.mkdir()
-        report = pilot(args.pilot_sheet, args.labels, output) if args.pilot_sheet else team(output)
+        report = (pilot(args.pilot_sheet, args.labels, output) if args.pilot_sheet
+                  else team(output, rebalance_auto=args.rebalance_auto))
         (output / "report.json").write_text(
             json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
         output.rename(args.out)
