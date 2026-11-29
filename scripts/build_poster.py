@@ -363,12 +363,12 @@ def section_m3(slide, y, m3, feat):
     ], size=16)
     sx = M + tw2 + 0.3
     sw = (W - M - sx - 2 * 0.3) / 3
-    test = "—" if m3["mrr_test"] is None else so(m3["mrr_test"], 3)
-    test_label = "MRR@5 test\n(chờ lượt chạy cuối)" if m3["mrr_test"] is None else "MRR@5 test\n(entry có đích)"
-    stat(slide, sx, my, sw, mh, so(m3["mrr_valid"], 3), f"MRR@5 valid\n(entry có đích, {m3['mrr_valid_n']})")
-    stat(slide, sx + sw + 0.3, my, sw, mh, so(m3["mrr_valid_with_empty"], 3),
-         f"valid kể cả entry rỗng\n({m3['mrr_valid_with_empty_n']})", big_color=INK)
-    stat(slide, sx + 2 * (sw + 0.3), my, sw, mh, test, test_label, big_color=INK)
+    # Test là kết quả chính (chấm một lần sau khi chốt mô hình trên valid).
+    stat(slide, sx, my, sw, mh, so(m3["mrr_test"], 3), f"MRR@5 test\n(entry có đích, {m3['mrr_test_n']})")
+    stat(slide, sx + sw + 0.3, my, sw, mh, so(m3["mrr_test_with_empty"], 3),
+         f"test kể cả entry rỗng\n({m3['mrr_test_with_empty_n']})", big_color=INK)
+    stat(slide, sx + 2 * (sw + 0.3), my, sw, mh, so(m3["mrr_valid"], 3),
+         f"MRR@5 valid\n(entry có đích, {m3['mrr_valid_n']})", big_color=INK)
     return my + mh - y
 
 

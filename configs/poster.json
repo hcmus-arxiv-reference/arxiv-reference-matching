@@ -52,28 +52,30 @@
     "failed": 2029
   },
   "m3": {
-    "_nguon": "labels/ trên HF nhóm (revision 8636c51), PR #80 (matcher), PR #89 (Naive Bayes). MRR test: điền sau lượt chạy cuối của #89.",
+    "_nguon": "labels/ trên HF nhóm (revision e4f0cdc, split cân Range của #92), matcher #80 (precision/recall theo #92 trên nhãn tay train), ranker #89 (merge 6318c23, Naive Bayes strict-id, chấm test một lần bằng --final; đã chạy lại và khớp).",
     "manual_pubs": 25,
     "manual_entries": 1194,
     "manual_pairs": 845,
     "manual_empty": 349,
     "auto_pubs": 2496,
-    "auto_rows": 122345,
-    "auto_precision": 99.73,
-    "auto_recall": 93.45,
-    "auto_eval_entries": 595,
+    "auto_rows": 122459,
+    "auto_precision": 100.0,
+    "auto_recall": 98.51,
+    "auto_eval_entries": 734,
     "splits": [
       {"partition": "train", "manual": 15, "auto": 2486},
       {"partition": "valid", "manual": 5, "auto": 5},
       {"partition": "test", "manual": 5, "auto": 5}
     ],
-    "model": "Naive Bayes phân loại trên 4 đặc trưng rời rạc",
+    "model": "Naive Bayes trên 4 đặc trưng rời rạc, chọn trên valid",
     "mrr_valid": 1.0,
-    "mrr_valid_with_empty": 0.7827,
-    "mrr_valid_n": "245/245",
-    "mrr_valid_with_empty_n": "245/313",
-    "mrr_test": null,
-    "mrr_test_with_empty": null
+    "mrr_valid_with_empty": 0.7875,
+    "mrr_valid_n": "252/252",
+    "mrr_valid_with_empty_n": "252/320",
+    "mrr_test": 1.0,
+    "mrr_test_n": "227/227",
+    "mrr_test_with_empty": 0.7323,
+    "mrr_test_with_empty_n": "227/310"
   },
   "features": {
     "_nguon": "features() của scripts/m3_rank.py (#89) trên 15 bài gán tay thuộc train, bảng bibtex/references sau #90; 730 entry, 31.725 cặp, 535 cặp đúng",
