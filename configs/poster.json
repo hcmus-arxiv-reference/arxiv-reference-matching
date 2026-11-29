@@ -14,7 +14,7 @@
   "links": {
     "repo": "https://github.com/hcmus-arxiv-reference/arxiv-reference-matching",
     "book": "https://hcmus-arxiv-reference.github.io/Jupyter-Notebook-report-for-mile1/",
-    "dataset": "https://huggingface.co/datasets/hcmus-arxiv-reference/arxiv-reference-matching"
+    "dataset": "https://huggingface.co/datasets/hcmus-arxiv-reference/arxiv_reference_matching_dataset"
   },
   "m1": {
     "_nguon": "Book m1/ket-qua và m1/hieu-nang (snapshot 20–26/11, benchmark Colab m1-bench-v4/v5)",
@@ -75,17 +75,34 @@
     "mrr_test": 1.0,
     "mrr_test_n": "227/227",
     "mrr_test_with_empty": 0.7323,
-    "mrr_test_with_empty_n": "227/310"
+    "mrr_test_with_empty_n": "227/310",
+    "_nguon_tay": "docs/m3-xep-hang.md (#94): trên test, 143/143 đích gán tay ở hạng 1; 83 nhãn tay rỗng.",
+    "mrr_test_manual": 1.0,
+    "mrr_test_manual_n": "143/143",
+    "_nguon_kho": "Entry tay không có arXiv ID tường minh (tín hiệu ID vắng): chờ #94. null thì poster in 'đang đo'.",
+    "mrr_no_id": null,
+    "mrr_no_id_n": null
+  },
+  "labels": {
+    "_nguon": "docs/m3-gan-nhan.md mục 5 và 8 (ví dụ minh họa của hướng dẫn gán nhãn)",
+    "columns": "arxiv_id,citation_key,ref_arxiv_id,confidence,labeler,note",
+    "examples": ["2508.03014,vaswani2017attention,1706.03762,sure,bao,", "2508.03014,pytorch,,sure,bao,phần mềm"],
+    "notes": [
+      "Mỗi BibTeX entry được cite là một dòng. ref_arxiv_id để trống: không có Reference đúng, vẫn là nhãn hợp lệ.",
+      "confidence là sure hoặc unsure. Nhãn tự động ghi labeler = matcher@<commit>; dòng tự động rỗng và unsure bị loại khỏi train và đánh giá.",
+      "splits.csv: arxiv_id, pool (manual/auto), partition (train/valid/test), chia theo Publication."
+    ]
   },
   "features": {
+    "_nguon_ablation": "ablation = MRR@5 trên pool tay của valid khi bỏ đặc trưng đó (cấu hình đầy đủ: 1,000). Chờ #94; null thì poster in 'đang đo'.",
     "_nguon": "features() của scripts/m3_rank.py (#89) trên 15 bài gán tay thuộc train, bảng bibtex/references sau #90; 730 entry, 31.725 cặp, 535 cặp đúng",
     "pairs": 31725,
     "positives": 535,
     "rows": [
-      {"name": "Tiêu đề", "calc": "Jaccard từ tiêu đề, chia 5 mức", "why": "Tiêu đề trùng hoàn toàn: 515/515 cặp là cặp đúng"},
-      {"name": "Tác giả", "calc": "Jaccard tên tác giả, 5 mức", "why": "Mức ≥ 4/5: 105/109 cặp đúng; mức 0: 16/30.610"},
-      {"name": "Năm", "calc": "|năm entry − năm S2|, 0/1/≥ 2", "why": "Lệch 0 năm: 11,9% cặp đúng; lệch ≥ 2: 0,25%"},
-      {"name": "arXiv ID", "calc": "ID trong url/journal/doi trùng ứng viên", "why": "Trùng ID: 99/99 cặp là cặp đúng"}
+      {"name": "Tiêu đề", "calc": "Jaccard từ tiêu đề, chia 5 mức", "why": "Tiêu đề trùng hoàn toàn: 515/515 cặp là cặp đúng", "ablation": null},
+      {"name": "Tác giả", "calc": "Jaccard tên tác giả, 5 mức", "why": "Mức ≥ 4/5: 105/109 cặp đúng; mức 0: 16/30.610", "ablation": null},
+      {"name": "Năm", "calc": "|năm entry − năm S2|, 0/1/≥ 2", "why": "Lệch 0 năm: 11,9% cặp đúng; lệch ≥ 2: 0,25%", "ablation": null},
+      {"name": "arXiv ID", "calc": "ID trong url/journal/doi trùng ứng viên", "why": "Trùng ID: 99/99 cặp là cặp đúng", "ablation": null}
     ],
     "title_buckets": {"labels": ["0", "1", "2", "3", "4", "5"], "rate": [0.0000, 0.0000, 0.0161, 0.4000, 0.7500, 1.0000]},
     "author_buckets": {"labels": ["0", "1", "2", "3", "4", "5"], "rate": [0.0005, 0.1553, 0.6642, 0.8333, 0.9787, 0.9516]}
