@@ -17,12 +17,12 @@
     "dataset": "https://huggingface.co/datasets/hcmus-arxiv-reference/arxiv_reference_matching_dataset"
   },
   "m1": {
-    "_nguon": "Book m1/ket-qua và m1/hieu-nang (snapshot 20–26/11, benchmark Colab m1-bench-v4/v5)",
+    "_nguon": "Book m1/ket-qua và m1/hieu-nang (snapshot 20–26/11, benchmark Colab m1-bench-v4/v5); references_rows = số dòng bảng references của dataset nhóm v5 (HF commit 9c18625, data/hf-build-v5.json)",
     "assigned": 25000,
     "complete": 24948,
     "versions": 40955,
     "versions_tex": 38320,
-    "references_rows": 483082,
+    "references_rows": 482947,
     "s2_rows": 1009406,
     "total_hours": 56.60,
     "size_cut_min": 91.5,
@@ -39,15 +39,15 @@
     "new_range_hours": 12.07
   },
   "m2": {
-    "_nguon": "Book m2/tich-hop (lượt 27/11, commit f1972ad, 5 Range)",
+    "_nguon": "Book m2/tich-hop (lượt 27/11, commit f1972ad, 5 Range); elements_after, bibtex_after = số dòng bảng elements, bibtex của dataset nhóm v5 (HF commit 9c18625, data/hf-build-v5.json)",
     "versions_parsed": 36256,
     "versions_with_tex": 38285,
     "parse_rate": 94.7,
     "versions_parsed_before": 34933,
     "elements_before": 14418891,
-    "elements_after": 9857055,
+    "elements_after": 9857015,
     "bibtex_before": 19118736,
-    "bibtex_after": 1079898,
+    "bibtex_after": 1079867,
     "minutes": 75,
     "failed": 2029
   },
