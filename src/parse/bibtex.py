@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from src.parse.types import BibResult, BibSource
 
 
-BIBTEX_VERSION = "8"
+BIBTEX_VERSION = "9"
 # pylatexenc 2.10 has a text replacement for href, but no default argument
 # specification. Register both so linked titles and missing arguments are safe.
 _BIB_PARSER = get_parser_context()
@@ -502,11 +502,36 @@ def _groups(entries: list[_Candidate], issues: list[dict]) -> list[list[_Candida
     for i, entry in enumerate(entries):
         join(version_keys.setdefault((entry.version, entry.key), i), i)
 
-    strong, weak, same_keys = {}, defaultdict(list), defaultdict(list)
+    def unrelated_bib_titles(a: int, b: int) -> bool:
+        """Two .bib entries whose titles share almost no words are different works.
+
+        A DOI can name a whole volume (ACL Anthology ``10.18653/v1/w15-43``, ACM
+        proceedings), so a shared identifier alone would merge a paper with its
+        proceedings or with another paper of the volume. Only .bib titles are
+        compared: a \\bibitem title is a heuristic split, weaker than the identifier.
+        """
+        if entries[a].origin != "bib" or entries[b].origin != "bib":
+            return False
+        left = set(_title_key(entries[a].fields["title"] or "").split())
+        right = set(_title_key(entries[b].fields["title"] or "").split())
+        if len(left) < 3 or len(right) < 3:
+            return False
+        return len(left & right) / len(left | right) < 0.2
+
+    strong, weak, same_keys = defaultdict(list), defaultdict(list), defaultdict(list)
     for i, entry in enumerate(entries):
         for name, value in (("doi", entry.fields["doi"]), ("arxiv", entry.ref_arxiv)):
-            if value:
-                join(strong.setdefault((name, value), i), i)
+            if not value:
+                continue
+            representatives = strong[(name, value)]
+            match = next((r for r in representatives if not unrelated_bib_titles(r, i)), None)
+            if match is not None:
+                join(match, i)
+            else:
+                if representatives:
+                    issues.append({"code": "identifier_title_conflict", "identifier": name,
+                                   "value": value, "key": entry.key, "version": entry.version})
+                representatives.append(i)
         title, year = entry.fields["title"], entry.fields["year"]
         if title and year and (normalized := _title_key(title)):
             weak[(normalized, year)].append(i)
