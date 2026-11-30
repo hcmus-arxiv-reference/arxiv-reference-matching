@@ -12,7 +12,7 @@ from src.parse.types import (
     normalize_cite_key,
 )
 
-STRUCTURE_VERSION = "4"
+STRUCTURE_VERSION = "5"
 
 
 def _clean(text, tokens, inactive=()):
@@ -40,7 +40,12 @@ def _clean(text, tokens, inactive=()):
     for token in tokens:
         if token.name in {"literal", "opaque_env"}:
             pieces.append(pattern.sub(blank, text[cursor:token.start]))
-            pieces.append(text[token.start:token.end])
+            if token.argument == "comment":
+                # A comment environment is a comment, also when nested in another
+                # environment: blank it like ``%`` text so it never reaches elements.
+                pieces.append(re.sub(r"[^\n]", " ", text[token.start:token.end]))
+            else:
+                pieces.append(text[token.start:token.end])
             cursor = token.end
     pieces.append(pattern.sub(blank, text[cursor:]))
     return "".join(pieces)
