@@ -24,7 +24,7 @@ from src.common.schema import from_records, make_element_id, require_id
 from src.parse.leaf_markup import PROSE_ENVS, WRAPPER, only_markup
 from src.parse.source import Issue, SourceBundle, Span
 
-TYPES_VERSION = "1"
+TYPES_VERSION = "2"
 
 SECTION_KINDS: tuple[str, ...] = (
     "document",
@@ -385,6 +385,31 @@ def _has_unescaped_comment(text: str) -> bool:
     return bool(_UNESCAPED_COMMENT_RE.search(text))
 
 
+def _has_comment_outside_literals(text: str) -> bool:
+    """Like ``_has_unescaped_comment``, but ``%`` inside a literal region is text.
+
+    Literal regions (``\\verb``, ``\\lstinline``, verbatim-like environments) keep their
+    characters in Block.raw, also when nested in another environment, e.g. a
+    ``lstlisting`` inside a ``figure``. They are found with the scanner of the Source
+    Stage, so the validator and the parser agree on what is literal.
+    """
+    if not _has_unescaped_comment(text):
+        return False
+    from src.parse.source import _scan
+
+    tokens: list = []
+    try:
+        _scan(text, "", tokens)
+    except Exception:
+        return True
+    chars = list(text)
+    for token in tokens:
+        if token.name in {"literal", "opaque_env"}:
+            for i in range(token.start, token.end):
+                chars[i] = " "
+    return _has_unescaped_comment("".join(chars))
+
+
 def _check_dropped(dropped: Any, prefix: str, max_len: int | None, errors: list[str]) -> None:
     if not isinstance(dropped, list):
         errors.append(f"[{prefix}] dropped phải là list")
@@ -610,7 +635,7 @@ def validate_B(
                     if "\\begin{thebibliography}" in child.raw:
                         errors.append(f"[{cpath}] Block.raw chứa \\begin{{thebibliography}}")
                     if child.env not in {"verbatim", "verbatim*", "Verbatim", "lstlisting", "minted"}:
-                        if _has_unescaped_comment(child.raw):
+                        if _has_comment_outside_literals(child.raw):
                             errors.append(f"[{cpath}] Block.raw còn chứa comment LaTeX chưa thay bằng khoảng trắng")
                 if _check_span(child.span, cpath, errors, allow_empty=False, max_len=max_len):
                     if isinstance(child.raw, str) and len(child.raw) != (child.span[1] - child.span[0]):
