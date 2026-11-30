@@ -375,9 +375,11 @@ def section_m3(slide, y, m3, feat, labels):
     box(slide, M, my, lw, rh, CARD, name="Định dạng nhãn")
     text(slide, M + 0.25, my + 0.12, lw - 0.5, 0.35, [[("Định dạng nhãn ", {"bold": True, "color": RED}),
          ("(CSV, cùng cho nhãn tay và tự động)", {"color": MUTED, "size": 14})]], size=16)
-    text(slide, M + 0.25, my + 0.5, lw - 0.5, 0.62, [labels["columns"]] + labels["examples"],
+    mono_h = 0.21 * (1 + len(labels["examples"]))
+    text(slide, M + 0.25, my + 0.5, lw - 0.5, mono_h, [labels["columns"]] + labels["examples"],
          size=12, font=MONO_FONT, spacing=1)
-    text(slide, M + 0.25, my + 1.15, lw - 0.5, rh - 1.25, labels["notes"], size=12, color=MUTED, spacing=2)
+    ny = my + 0.5 + mono_h + 0.08
+    text(slide, M + 0.25, ny, lw - 0.5, my + rh - 0.08 - ny, labels["notes"], size=12, color=MUTED, spacing=2)
 
     rx = M + lw + 0.3
     rw = W - M - rx

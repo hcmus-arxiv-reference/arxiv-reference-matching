@@ -76,7 +76,7 @@
     "mrr_test_n": "227/227",
     "mrr_test_with_empty": 0.7323,
     "mrr_test_with_empty_n": "227/310",
-    "_nguon_tay": "docs/m3-xep-hang.md (#94): trên test, 143/143 đích gán tay ở hạng 1; 83 nhãn tay rỗng.",
+    "_nguon_tay": "metrics.json lượt chính thức (by_pool.manual, 30/11) và docs/m3-xep-hang.md (#94): test 143/143 đích gán tay ở hạng 1; tính cả nhãn tay rỗng 143/226 = 0,6327.",
     "mrr_test_manual": 1.0,
     "mrr_test_manual_n": "143/143",
     "_nguon_kho": "Entry tay không có arXiv ID tường minh (tín hiệu ID vắng): chờ #94. null thì poster in 'đang đo'.",
@@ -84,13 +84,13 @@
     "mrr_no_id_n": null
   },
   "labels": {
-    "_nguon": "docs/m3-gan-nhan.md mục 5 và 8 (ví dụ minh họa của hướng dẫn gán nhãn)",
+    "_nguon": "Bản mô tả định dạng nhãn của người phụ trách nhãn (30/11), docs/m3-gan-nhan.md mục 5 và 8, quy ước train/MRR ở docs/m3-xep-hang.md (#94). Hai dòng ví dụ lấy từ hướng dẫn gán nhãn.",
     "columns": "arxiv_id,citation_key,ref_arxiv_id,confidence,labeler,note",
-    "examples": ["2508.03014,vaswani2017attention,1706.03762,sure,bao,", "2508.03014,pytorch,,sure,bao,phần mềm"],
+    "examples": ["2508.03014,vaswani2017attention,1706.03762,sure,bao,"],
     "notes": [
-      "Mỗi BibTeX entry được cite là một dòng. ref_arxiv_id để trống: không có Reference đúng, vẫn là nhãn hợp lệ.",
-      "confidence là sure hoặc unsure. Nhãn tự động ghi labeler = matcher@<commit>; dòng tự động rỗng và unsure bị loại khỏi train và đánh giá.",
-      "splits.csv: arxiv_id, pool (manual/auto), partition (train/valid/test), chia theo Publication."
+      "Một dòng là một BibTeX entry, khóa (arxiv_id, citation_key); ref_arxiv_id chọn trong Reference của chính bài đó.",
+      "Nhãn tay: ref_arxiv_id trống, có confidence = không có Reference phù hợp; confidence trống = chưa gán.",
+      "Nhãn tự động (labeler = matcher@<commit>): rỗng + sure là mẫu âm khi train, unsure bị bỏ; không tính vào MRR khi rỗng."
     ]
   },
   "features": {
