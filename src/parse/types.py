@@ -38,6 +38,8 @@ SECTION_DEPTH: dict[str, int] = {kind: idx for idx, kind in enumerate(SECTION_KI
 
 BLOCK_TYPES: tuple[str, ...] = ("text", "env", "display_math")
 LEAF_KINDS: tuple[str, ...] = ("sentence", "formula", "figure")
+# Lý do M2.3 bỏ chữ của một Block (leaves.py, noise.py); validate_C tính các span này.
+LEAF_DROP_REASONS = frozenset({"front_matter", "formatting"})
 LIST_KINDS: tuple[str, ...] = ("itemize", "item")
 
 _SOURCE_STATUSES = {"ready", "needs_review", "error", "empty_non_tex", "empty_unavailable"}
@@ -840,7 +842,11 @@ def validate_C(
     walk_section(tree.root, "C.root", is_root=True)
 
     if structure_tree is not None and isinstance(structure_tree, StructureTree):
-        _check_no_lost_text(structure_tree.root, tree.root, "C.root", errors)
+        removed = [
+            tuple(d["span"]) for d in tree.dropped
+            if isinstance(d, dict) and d.get("reason") in LEAF_DROP_REASONS and "span" in d
+        ]
+        _check_no_lost_text(structure_tree.root, tree.root, "C.root", errors, removed)
 
     return _finish(errors, raise_on_error)
 
@@ -880,17 +886,27 @@ def _only_wrapper_gaps(block: Block, leaves: list[Leaf]) -> bool:
 
 
 def _check_no_lost_text(
-    struct_sec: Section, leaf_root: Section, path: str, errors: list[str]
+    struct_sec: Section, leaf_root: Section, path: str, errors: list[str],
+    removed: list[tuple[int, int]] = (),
 ) -> None:
-    """Kiểm 'không mất chữ' cho các Block text/display_math/figure."""
+    """Kiểm 'không mất chữ' cho các Block text/display_math/figure.
+
+    ``removed`` là các span M2.3 đã bỏ có ghi lý do (front matter, lệnh định dạng);
+    chữ trong đó được tính như đã giữ, nên bỏ chữ mà không ghi vào dropped vẫn bị bắt.
+    """
     for idx, child in enumerate(struct_sec.children):
         cpath = f"{path}.children[{idx}]"
         if isinstance(child, Section):
-            _check_no_lost_text(child, leaf_root, cpath, errors)
+            _check_no_lost_text(child, leaf_root, cpath, errors, removed)
         elif isinstance(child, Block):
             if child.type == "env" and child.env in {"itemize", "enumerate", "description"}:
                 continue
             leaves = _collect_leaves_in_span(leaf_root, child.span[0], child.span[1])
+            a, b = child.span
+            gaps = [Leaf("sentence", child.raw[s - a:e - a], (s, e))
+                    for s, e in removed if a <= s and e <= b and s < e]
+            if gaps:
+                leaves = sorted(leaves + gaps, key=lambda leaf: leaf.span)
             joined = _strip_ws("".join(leaf.raw for leaf in leaves))
             expected = _strip_ws(child.raw)
             if joined == expected:
