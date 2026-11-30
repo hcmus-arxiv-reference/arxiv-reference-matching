@@ -185,6 +185,12 @@ Bất biến:
 - Sau M2.3 không còn `Block` nào.
 - `sentence` không bao giờ bị cắt bên trong toán, bên trong đối số lệnh, sau `i.e.`, `e.g.`,
   `et al.`, `Fig.`/`Eq.`/`Sec.` + số, trong URL, hay giữa số thập phân.
+- Không có `sentence` chỉ gồm lệnh định dạng (`\maketitle`, `\newpage`, `\clearpage`,
+  `\bibliographystyle{…}`, `\vspace{…}`, `\label{…}` đứng một mình, dấu ngoặc lẻ). Lệnh định
+  dạng ở đầu một câu có chữ bị cắt khỏi câu. Phần văn bản trước heading đầu tiên của `document`
+  còn bỏ khối tiêu đề (`\title`, `\author`, `\affiliation`, `\email`, `\thanks`, …). Mọi đoạn
+  bị bỏ ghi vào `dropped` với `reason = "formatting"` hoặc `"front_matter"`, và phép kiểm
+  "không mất chữ" tính các span đó (`src/parse/noise.py`, `LEAVES_VERSION = "2"`).
 - `figure` gồm cả `table`. `raw` là toàn bộ môi trường, kể cả `\caption` và `\includegraphics`.
 - `formula` chỉ dành cho toán khối. Toán inline nằm trong `sentence`.
 - `itemize` chỉ có con là `item`. `enumerate` và `description` cũng dùng `kind = "itemize"`,

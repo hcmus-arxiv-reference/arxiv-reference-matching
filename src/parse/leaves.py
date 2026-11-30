@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from .leaf_markup import LIST_ENVS, PROSE_ENVS, label_end
+from .noise import skip_noise
 from .sentences import sentence_spans
 from .types import (
     Block,
@@ -16,7 +17,7 @@ from .types import (
     validate_B,
 )
 
-LEAVES_VERSION = "1"
+LEAVES_VERSION = "2"
 
 FIGURE_ENVS = {"figure", "figure*", "table", "table*"}
 MATH_ENVS = {
@@ -365,6 +366,58 @@ def _convert_section(section: Section) -> Section:
     )
 
 
+def _trim_sentence(leaf: Leaf, front: bool, dropped: list) -> Leaf | None:
+    """Drop or trim a Sentence whose start is front matter or formatting only.
+
+    Every removed character is recorded in ``dropped`` with its source span, so
+    ``validate_C`` can still prove that no text was lost silently.
+    """
+    raw = leaf.raw
+    start, saw_front = skip_noise(raw, 0, front=front)
+    if start < len(raw):
+        rest, rest_front = skip_noise(raw, start, front=front, standalone=True)
+        if rest < len(raw):
+            if start == 0:
+                return leaf
+            reason = "front_matter" if saw_front else "formatting"
+            dropped.append({"reason": reason, "span": [leaf.span[0], leaf.span[0] + start]})
+            return Leaf(leaf.kind, raw[start:], (leaf.span[0] + start, leaf.span[1]))
+        saw_front = saw_front or rest_front
+    reason = "front_matter" if saw_front else "formatting"
+    dropped.append({"reason": reason, "span": list(leaf.span)})
+    return None
+
+
+def _drop_noise(node, dropped: list, *, top: bool = False):
+    """Return ``node`` without noise Sentences; None if a list node becomes empty.
+
+    ``top`` marks the document root: its text before the first heading is the
+    title block, where front matter commands are dropped too.
+    """
+    children = []
+    front = top
+    for child in node.children:
+        if isinstance(child, Section):
+            front = False
+            children.append(_drop_noise(child, dropped))
+        elif isinstance(child, ListNode):
+            kept = _drop_noise(child, dropped)
+            if kept is not None:
+                children.append(kept)
+        elif child.kind == "sentence":
+            kept = _trim_sentence(child, front, dropped)
+            if kept is not None:
+                children.append(kept)
+        else:
+            children.append(child)
+    if isinstance(node, ListNode):
+        if not children:
+            dropped.append({"reason": "formatting", "span": list(node.span)})
+            return None
+        return ListNode(node.kind, node.span, children)
+    return Section(node.kind, node.title_raw, node.starred, node.span, children)
+
+
 def build_leaves(tree: StructureTree) -> LeafTree:
     """Build a LeafTree from a validated StructureTree."""
     errors = validate_B(tree, raise_on_error=False)
@@ -374,11 +427,12 @@ def build_leaves(tree: StructureTree) -> LeafTree:
             "Invalid StructureTree:\n" + "\n".join(errors)
         )
 
+    dropped = list(tree.dropped)
     result = LeafTree(
         arxiv_id=tree.arxiv_id,
         version=tree.version,
-        root=_convert_section(tree.root),
-        dropped=list(tree.dropped),
+        root=_drop_noise(_convert_section(tree.root), dropped, top=True),
+        dropped=dropped,
         issues=list(tree.issues),
         leaves_version=LEAVES_VERSION,
     )
