@@ -39,17 +39,18 @@
     "new_range_hours": 12.07
   },
   "m2": {
-    "_nguon": "Book m2/tich-hop (lượt 27/11, commit f1972ad, 5 Range); elements_after, bibtex_after = số dòng bảng elements, bibtex của dataset nhóm v5 (HF commit 9c18625, data/hf-build-v5.json)",
-    "versions_parsed": 36256,
+    "_nguon": "Lượt M2 v4 30/11 (commit 0c2964a, merge qua #98, 5 Range, data/parse-v4/<m>/metrics.json cộng lại); elements_after, bibtex_after = số dòng của dataset nhóm v6 (HF commit 45be904, data/hf-build-v6.json). versions_parsed_before là lượt v2 (34.933) trước các bản sửa theo traceback.",
+    "run_note": "5 Range, commit 0c2964a (#98), dataset HF 45be904",
+    "versions_parsed": 36301,
     "versions_with_tex": 38285,
-    "parse_rate": 94.7,
+    "parse_rate": 94.8,
     "versions_parsed_before": 34933,
-    "elements_before": 14418891,
-    "elements_after": 9857015,
-    "bibtex_before": 19118736,
-    "bibtex_after": 1079867,
-    "minutes": 75,
-    "failed": 2029
+    "elements_before": 14277108,
+    "elements_after": 9778954,
+    "bibtex_before": 19125386,
+    "bibtex_after": 1081003,
+    "minutes": 68,
+    "failed": 1984
   },
   "m3": {
     "_nguon": "labels/ trên HF nhóm (revision e4f0cdc, split cân Range của #92), matcher #80 (precision/recall theo #92 trên nhãn tay train), ranker #89 (merge 6318c23, Naive Bayes strict-id, chấm test một lần bằng --final; đã chạy lại và khớp).",
@@ -79,9 +80,9 @@
     "_nguon_tay": "metrics.json lượt chính thức (by_pool.manual, 30/11) và docs/m3-xep-hang.md (#94): test 143/143 đích gán tay ở hạng 1; tính cả nhãn tay rỗng 143/226 = 0,6327.",
     "mrr_test_manual": 1.0,
     "mrr_test_manual_n": "143/143",
-    "_nguon_kho": "Entry tay không có arXiv ID tường minh (tín hiệu ID vắng): chờ #94. null thì poster in 'đang đo'.",
-    "mrr_no_id": null,
-    "mrr_no_id_n": null
+    "_nguon_kho": "Entry tay có đích và không có arXiv ID tường minh, test, Naive Bayes strict-id: docs/m3-xep-hang.md của PR #94 (chưa merge, đọc 30/11).",
+    "mrr_no_id": 1.0,
+    "mrr_no_id_n": "116/116 entry có đích"
   },
   "labels": {
     "_nguon": "Bản mô tả định dạng nhãn của người phụ trách nhãn (30/11), docs/m3-gan-nhan.md mục 5 và 8, quy ước train/MRR ở docs/m3-xep-hang.md (#94). Hai dòng ví dụ lấy từ hướng dẫn gán nhãn.",
@@ -94,15 +95,15 @@
     ]
   },
   "features": {
-    "_nguon_ablation": "ablation = MRR@5 trên pool tay của valid khi bỏ đặc trưng đó (cấu hình đầy đủ: 1,000). Chờ #94; null thì poster in 'đang đo'.",
+    "_nguon_ablation": "ablation = MRR@5 trên entry tay có đích của valid (164) khi bỏ riêng đặc trưng đó; cấu hình đầy đủ 1,000. Nguồn: docs/m3-xep-hang.md của PR #94 (chưa merge, đọc 30/11), mục 'Bỏ từng đặc trưng'.",
     "_nguon": "features() của scripts/m3_rank.py (#89) trên 15 bài gán tay thuộc train, bảng bibtex/references sau #90; 730 entry, 31.725 cặp, 535 cặp đúng",
     "pairs": 31725,
     "positives": 535,
     "rows": [
-      {"name": "Tiêu đề", "calc": "Jaccard từ tiêu đề, chia 5 mức", "why": "Tiêu đề trùng hoàn toàn: 515/515 cặp là cặp đúng", "ablation": null},
-      {"name": "Tác giả", "calc": "Jaccard tên tác giả, 5 mức", "why": "Mức ≥ 4/5: 105/109 cặp đúng; mức 0: 16/30.610", "ablation": null},
-      {"name": "Năm", "calc": "|năm entry − năm S2|, 0/1/≥ 2", "why": "Lệch 0 năm: 11,9% cặp đúng; lệch ≥ 2: 0,25%", "ablation": null},
-      {"name": "arXiv ID", "calc": "ID trong url/journal/doi trùng ứng viên", "why": "Trùng ID: 99/99 cặp là cặp đúng", "ablation": null}
+      {"name": "Tiêu đề", "calc": "Jaccard từ tiêu đề, chia 5 mức", "why": "Tiêu đề trùng hoàn toàn: 515/515 cặp là cặp đúng", "ablation": 0.9878},
+      {"name": "Tác giả", "calc": "Jaccard tên tác giả, 5 mức", "why": "Mức ≥ 4/5: 105/109 cặp đúng; mức 0: 16/30.610", "ablation": 1.0},
+      {"name": "Năm", "calc": "|năm entry − năm S2|, 0/1/≥ 2", "why": "Lệch 0 năm: 11,9% cặp đúng; lệch ≥ 2: 0,25%", "ablation": 1.0},
+      {"name": "arXiv ID", "calc": "ID trong url/journal/doi trùng ứng viên", "why": "Trùng ID: 99/99 cặp là cặp đúng", "ablation": 1.0}
     ],
     "title_buckets": {"labels": ["0", "1", "2", "3", "4", "5"], "rate": [0.0000, 0.0000, 0.0161, 0.4000, 0.7500, 1.0000]},
     "author_buckets": {"labels": ["0", "1", "2", "3", "4", "5"], "rate": [0.0005, 0.1553, 0.6642, 0.8333, 0.9787, 0.9516]}

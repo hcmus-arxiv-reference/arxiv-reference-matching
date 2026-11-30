@@ -263,7 +263,7 @@ def section_m1(slide, y, m1):
 
 def section_m2(slide, y, m2):
     section_title(slide, y, 2, "Parser: cây phân cấp và khử trùng lặp",
-                  "5 Range, commit f1972ad; số liệu từ Book M2")
+                  m2["run_note"])
     top = y + HEAD
     cw = 7.3
     chart_title(slide, M, top - 0.05, cw, "Khử trùng lặp giữa các Version (triệu dòng)")
