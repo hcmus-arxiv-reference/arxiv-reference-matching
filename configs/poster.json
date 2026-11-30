@@ -39,18 +39,18 @@
     "new_range_hours": 12.07
   },
   "m2": {
-    "_nguon": "Lượt M2 v4 30/11 (commit 0c2964a, merge qua #98, 5 Range, data/parse-v4/<m>/metrics.json cộng lại); elements_after, bibtex_after = số dòng của dataset nhóm v6 (HF commit 45be904, data/hf-build-v6.json). versions_parsed_before là lượt v2 (34.933) trước các bản sửa theo traceback.",
-    "run_note": "5 Range, commit 0c2964a (#98), dataset HF 45be904",
-    "versions_parsed": 36301,
+    "_nguon": "Lượt M2 v5 30/11 (commit 2ff0e3d, sau #98, #100, #101; 5 Range, data/parse-v5/<m>/metrics.json cộng lại). Tổng elements/bibtex sau khử trùng lặp của metrics bằng số dòng dataset (đã kiểm ở v4: 9.778.954 và 1.081.003 = data/hf-build-v6.json). Bảng v5 ở dataset private 437bf2b; dataset public chưa dựng lại. versions_parsed_before là lượt v2 (34.933) trước các bản sửa theo traceback. minutes = tổng elapsed_seconds, 6 worker/Range (không hiện trên poster).",
+    "run_note": "5 Range, commit 2ff0e3d (sau #100, #101)",
+    "versions_parsed": 36548,
     "versions_with_tex": 38285,
-    "parse_rate": 94.8,
+    "parse_rate": 95.5,
     "versions_parsed_before": 34933,
-    "elements_before": 14277108,
-    "elements_after": 9778954,
-    "bibtex_before": 19125386,
-    "bibtex_after": 1081003,
-    "minutes": 68,
-    "failed": 1984
+    "elements_before": 14413920,
+    "elements_after": 9858898,
+    "bibtex_before": 19433685,
+    "bibtex_after": 1086391,
+    "minutes": 93,
+    "failed": 1737
   },
   "m3": {
     "_nguon": "labels/ trên HF nhóm (revision e4f0cdc, split cân Range của #92), matcher #80 (precision/recall theo #92 trên nhãn tay train), ranker #89 (merge 6318c23, Naive Bayes strict-id, chấm test một lần bằng --final; đã chạy lại và khớp).",
@@ -89,9 +89,9 @@
     "columns": "arxiv_id,citation_key,ref_arxiv_id,confidence,labeler,note",
     "examples": ["2508.03014,vaswani2017attention,1706.03762,sure,bao,"],
     "notes": [
-      "Một dòng là một BibTeX entry, khóa (arxiv_id, citation_key); ref_arxiv_id chọn trong Reference của chính bài đó.",
-      "Nhãn tay: ref_arxiv_id trống, có confidence = không có Reference phù hợp; confidence trống = chưa gán.",
-      "Nhãn tự động (labeler = matcher@<commit>): rỗng + sure là mẫu âm khi train, unsure bị bỏ; không tính vào MRR khi rỗng."
+      "Một dòng là một BibTeX entry, khóa (arxiv_id, citation_key); đích chọn trong Reference của chính bài.",
+      "Nhãn tay: đích trống + có confidence = không có Reference phù hợp.",
+      "Nhãn tự động (matcher@<commit>): rỗng + sure là mẫu âm khi train, unsure bị bỏ; entry rỗng không vào MRR."
     ]
   },
   "features": {
@@ -100,10 +100,10 @@
     "pairs": 31725,
     "positives": 535,
     "rows": [
-      {"name": "Tiêu đề", "calc": "Jaccard từ tiêu đề, chia 5 mức", "why": "Tiêu đề trùng hoàn toàn: 515/515 cặp là cặp đúng", "ablation": 0.9878},
-      {"name": "Tác giả", "calc": "Jaccard tên tác giả, 5 mức", "why": "Mức ≥ 4/5: 105/109 cặp đúng; mức 0: 16/30.610", "ablation": 1.0},
-      {"name": "Năm", "calc": "|năm entry − năm S2|, 0/1/≥ 2", "why": "Lệch 0 năm: 11,9% cặp đúng; lệch ≥ 2: 0,25%", "ablation": 1.0},
-      {"name": "arXiv ID", "calc": "ID trong url/journal/doi trùng ứng viên", "why": "Trùng ID: 99/99 cặp là cặp đúng", "ablation": 1.0}
+      {"name": "Tiêu đề", "calc": "Jaccard từ tiêu đề, chia 5 mức", "why": "Trùng hoàn toàn: 515/515 cặp là cặp đúng", "ablation": 0.9878},
+      {"name": "Tác giả", "calc": "Jaccard tên tác giả, 5 mức", "why": "Mức ≥ 4: 105/109 đúng; mức 0: 16/30.610", "ablation": 1.0},
+      {"name": "Năm", "calc": "|năm entry − năm S2|, 0/1/≥ 2", "why": "Tỉ lệ đúng: lệch 0 năm 11,9%; ≥ 2 năm 0,25%", "ablation": 1.0},
+      {"name": "arXiv ID", "calc": "arXiv ID ghi trong entry trùng ứng viên", "why": "Trùng ID: 99/99 cặp là cặp đúng", "ablation": 1.0}
     ],
     "title_buckets": {"labels": ["0", "1", "2", "3", "4", "5"], "rate": [0.0000, 0.0000, 0.0161, 0.4000, 0.7500, 1.0000]},
     "author_buckets": {"labels": ["0", "1", "2", "3", "4", "5"], "rate": [0.0005, 0.1553, 0.6642, 0.8333, 0.9787, 0.9516]}

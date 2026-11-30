@@ -171,7 +171,7 @@ def qr(slide, url, x, y, d, label):
     pic = slide.shapes.add_picture(buf, Inches(x), Inches(y), Inches(d), Inches(d))
     pic.name = f"QR {label}"
     text(slide, x + d + 0.2, y, CW / 3 - d - 0.4, d, [[(label, {"bold": True, "size": 18})],
-                                         [(url.split("//", 1)[1].rstrip("/"), {"size": 12, "color": MUTED})]],
+                                         [(url.split("//", 1)[1].rstrip("/"), {"size": 14, "color": MUTED})]],
          anchor=MSO_ANCHOR.MIDDLE)
 
 
@@ -193,10 +193,10 @@ def header(slide, cfg):
 def pipeline(slide, y, d):
     """Dải bốn bước M1 → M2 → M3 → dataset, mỗi bước một con số chính."""
     steps = [
-        ("M1 · Thu thập", f"{so(d['m1']['assigned'])} bài", f"{so(d['m1']['versions'])} Version, source LaTeX + Reference S2"),
-        ("M2 · Parser", f"{so(d['m2']['elements_after'] / 1e6, 2)} triệu", "Element sau khử trùng lặp giữa các Version"),
-        ("M3 · Matching", f"{so(d['m3']['manual_entries'] + d['m3']['auto_rows'])}", "BibTeX entry có nhãn (tay + tự động)"),
-        ("Dataset", "6 bảng", "Parquet chia shard, public trên Hugging Face"),
+        ("M1 · Thu thập", f"{so(d['m1']['assigned'])} bài", f"{so(d['m1']['versions'])} Version + Reference S2"),
+        ("M2 · Parser", f"{so(d['m2']['elements_after'] / 1e6, 2)} triệu", "Element sau khử trùng lặp Version"),
+        ("M3 · Matching", f"{so(d['m3']['manual_entries'] + d['m3']['auto_rows'])}", "BibTeX entry có nhãn tay + tự động"),
+        ("Dataset", "6 bảng", "Parquet, public trên Hugging Face"),
     ]
     arrow = 0.42
     w = (CW - 3 * arrow) / 4
@@ -206,7 +206,7 @@ def pipeline(slide, y, d):
         box(slide, x, y, w, h, CARD, name=f"Bước {label}")
         text(slide, x + 0.25, y + 0.1, w - 0.5, 0.35, label, size=16, bold=True, color=MUTED)
         text(slide, x + 0.25, y + 0.36, w - 0.5, 0.55, big, size=30, bold=True, color=INK, font=HEAD_FONT)
-        text(slide, x + 0.25, y + 0.86, w - 0.5, 0.42, sub, size=13, color=MUTED, spacing=0)
+        text(slide, x + 0.25, y + 0.86, w - 0.5, 0.42, sub, size=14, color=MUTED, spacing=0)
         if i < 3:
             a = slide.shapes.add_shape(MSO_SHAPE.CHEVRON, Inches(x + w + 0.1), Inches(y + h / 2 - 0.22),
                                        Inches(arrow - 0.2), Inches(0.44))
@@ -249,7 +249,7 @@ def section_m1(slide, y, m1):
     ch.value_axis.major_unit = 2
     ch.value_axis.has_title = True
     ch.value_axis.axis_title.text_frame.text = "giờ trên Colab CPU"
-    ch.value_axis.axis_title.text_frame.paragraphs[0].runs[0].font.size = Pt(13)
+    ch.value_axis.axis_title.text_frame.paragraphs[0].runs[0].font.size = Pt(14)
     note_y = top + 2 * sh + 0.25 + 0.25
     text(slide, M, note_y, CW, 0.75, [[
         ("Điểm khác biệt. ", {"bold": True, "color": RED}),
@@ -324,7 +324,7 @@ def section_m3(slide, y, m3, feat, labels):
         box(slide, x, top, cw, ch_, CARD)
         text(slide, x + 0.25, top + 0.12, cw - 0.5, 0.35, label, size=16, bold=True, color=MUTED)
         text(slide, x + 0.25, top + 0.42, cw - 0.5, 0.5, big, size=24, bold=True, font=HEAD_FONT)
-        text(slide, x + 0.25, top + 0.84, cw - 0.5, 0.45, sub, size=13, color=MUTED, spacing=0)
+        text(slide, x + 0.25, top + 0.84, cw - 0.5, 0.45, sub, size=14, color=MUTED, spacing=0)
 
     # Đặc trưng: bảng lý do bên trái, phân tích tỉ lệ cặp đúng theo mức bên phải.
     fy = top + ch_ + 0.3
@@ -336,7 +336,7 @@ def section_m3(slide, y, m3, feat, labels):
     for j, wd in enumerate(widths):
         tbl.columns[j].width = Inches(wd)
     # Cột cuối là ablation: MRR@5 trên pool tay của valid khi bỏ riêng đặc trưng đó.
-    head = ["Đặc trưng", "Cách tính", "Vì sao (đo trên train)", "Bỏ đi: MRR tay"]
+    head = ["Đặc trưng", "Cách tính", "Vì sao (đo trên train)", "Bỏ đi: MRR tay (valid)"]
     for j, h_ in enumerate(head):
         _cell(tbl.cell(0, j), h_, bold=True, color=WHITE, fill=INK)
     for i, r in enumerate(rows, start=1):
@@ -366,7 +366,7 @@ def section_m3(slide, y, m3, feat, labels):
     chart.value_axis.major_unit = 0.25
     chart.category_axis.has_title = True
     chart.category_axis.axis_title.text_frame.text = "mức Jaccard (0 = không trùng, 5 = trùng hết)"
-    chart.category_axis.axis_title.text_frame.paragraphs[0].runs[0].font.size = Pt(13)
+    chart.category_axis.axis_title.text_frame.paragraphs[0].runs[0].font.size = Pt(14)
 
     # Hàng cuối: định dạng nhãn (đề yêu cầu trình bày trên poster) bên trái; mô hình và MRR@5 bên phải.
     my = fy + 0.45 + TABLE_H + 0.25
@@ -375,19 +375,19 @@ def section_m3(slide, y, m3, feat, labels):
     box(slide, M, my, lw, rh, CARD, name="Định dạng nhãn")
     text(slide, M + 0.25, my + 0.12, lw - 0.5, 0.35, [[("Định dạng nhãn ", {"bold": True, "color": RED}),
          ("(CSV, cùng cho nhãn tay và tự động)", {"color": MUTED, "size": 14})]], size=16)
-    mono_h = 0.21 * (1 + len(labels["examples"]))
+    mono_h = 0.23 * (1 + len(labels["examples"]))
     text(slide, M + 0.25, my + 0.5, lw - 0.5, mono_h, [labels["columns"]] + labels["examples"],
-         size=12, font=MONO_FONT, spacing=1)
+         size=13, font=MONO_FONT, spacing=1)
     ny = my + 0.5 + mono_h + 0.08
-    text(slide, M + 0.25, ny, lw - 0.5, my + rh - 0.08 - ny, labels["notes"], size=12, color=MUTED, spacing=2)
+    text(slide, M + 0.25, ny, lw - 0.5, my + rh - 0.08 - ny, labels["notes"], size=14, color=MUTED, spacing=2)
 
     rx = M + lw + 0.3
     rw = W - M - rx
     text(slide, rx, my, rw, 0.7, [
         [("Mô hình. ", {"bold": True, "color": RED}), (m3["model"] + f" (MRR@5 {mrr(m3['mrr_valid'])}, "
          f"{m3['mrr_valid_n']}); xếp hạng Reference cùng bài, lấy top 5.", {})],
-        [("Không dùng LLM hay mô hình pretrained.", {"color": MUTED, "size": 13})],
-    ], size=14, spacing=2)
+        [("Không dùng LLM hay mô hình pretrained.", {"color": MUTED, "size": 14})],
+    ], size=15, spacing=2)
     text(slide, rx, my + 0.74, rw, 0.32, "MRR@5 trên test (chấm một lần sau khi chốt mô hình trên valid)",
          size=15, bold=True)
     sy = my + 1.1
@@ -400,11 +400,11 @@ def section_m3(slide, y, m3, feat, labels):
          "tay, không có arXiv ID\n" + (m3.get("mrr_no_id_n") or PENDING),
          big_color=INK if no_id is not None else MUTED)
     stat(slide, rx + 2 * (sw + 0.25), sy, sw, sh, mrr(m3["mrr_test_with_empty"]),
-         f"tay + tự động, kể cả\nentry rỗng {m3['mrr_test_with_empty_n']}", big_color=INK)
+         f"tay + tự động, kể cả\nnhãn tay rỗng {m3['mrr_test_with_empty_n']}", big_color=INK)
     return my + rh - y
 
 
-def _cell(cell, value, *, bold=False, color=INK, fill=WHITE, size=13):
+def _cell(cell, value, *, bold=False, color=INK, fill=WHITE, size=14):
     cell.fill.solid()
     cell.fill.fore_color.rgb = fill
     cell.margin_left = cell.margin_right = Inches(0.1)
