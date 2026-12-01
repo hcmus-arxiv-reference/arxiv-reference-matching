@@ -80,6 +80,8 @@
     "_nguon_tay": "metrics.json lượt chính thức (by_pool.manual, 30/11) và docs/m3-xep-hang.md (#94): test 143/143 đích gán tay ở hạng 1; tính cả nhãn tay rỗng 143/226 = 0,6327.",
     "mrr_test_manual": 1.0,
     "mrr_test_manual_n": "143/143",
+    "mrr_test_manual_with_empty": 0.6327,
+    "mrr_test_manual_with_empty_n": "143/226",
     "_nguon_kho": "Entry tay có đích và không có arXiv ID tường minh, test, Naive Bayes strict-id: docs/m3-xep-hang.md của PR #94 (chưa merge, đọc 30/11).",
     "mrr_no_id": 1.0,
     "mrr_no_id_n": "116/116 entry có đích"
@@ -88,11 +90,7 @@
     "_nguon": "Bản mô tả định dạng nhãn của người phụ trách nhãn (30/11), docs/m3-gan-nhan.md mục 5 và 8, quy ước train/MRR ở docs/m3-xep-hang.md (#94). Hai dòng ví dụ lấy từ hướng dẫn gán nhãn.",
     "columns": "arxiv_id,citation_key,ref_arxiv_id,confidence,labeler,note",
     "examples": ["2508.03014,vaswani2017attention,1706.03762,sure,bao,"],
-    "notes": [
-      "Một dòng là một BibTeX entry, khóa (arxiv_id, citation_key); đích chọn trong Reference của chính bài.",
-      "Nhãn tay: đích trống + có confidence = không có Reference phù hợp.",
-      "Nhãn tự động (matcher@<commit>): rỗng + sure là mẫu âm khi train, unsure bị bỏ; entry rỗng không vào MRR."
-    ]
+    "notes": ["Một dòng là một BibTeX entry; đích chọn trong Reference của chính bài.", "Đích trống: nhãn tay = không có Reference phù hợp; nhãn tự động sure = mẫu âm, unsure bị bỏ. Entry rỗng không vào MRR chính."]
   },
   "features": {
     "_nguon_ablation": "ablation = MRR@5 trên entry tay có đích của valid (164) khi bỏ riêng đặc trưng đó; cấu hình đầy đủ 1,000. Nguồn: docs/m3-xep-hang.md của PR #94 (chưa merge, đọc 30/11), mục 'Bỏ từng đặc trưng'.",
@@ -100,12 +98,69 @@
     "pairs": 31725,
     "positives": 535,
     "rows": [
-      {"name": "Tiêu đề", "calc": "Jaccard từ tiêu đề, chia 5 mức", "why": "Trùng hoàn toàn: 515/515 cặp là cặp đúng", "ablation": 0.9878},
-      {"name": "Tác giả", "calc": "Jaccard tên tác giả, 5 mức", "why": "Mức ≥ 4: 105/109 đúng; mức 0: 16/30.610", "ablation": 1.0},
-      {"name": "Năm", "calc": "|năm entry − năm S2|, 0/1/≥ 2", "why": "Tỉ lệ đúng: lệch 0 năm 11,9%; ≥ 2 năm 0,25%", "ablation": 1.0},
-      {"name": "arXiv ID", "calc": "arXiv ID ghi trong entry trùng ứng viên", "why": "Trùng ID: 99/99 cặp là cặp đúng", "ablation": 1.0}
+      {"name": "Tiêu đề", "calc": "Jaccard từ của tiêu đề, 5 mức", "why": "Trùng hoàn toàn: 515/515 cặp đúng", "ablation": 0.9878},
+      {"name": "Tác giả", "calc": "Jaccard tên tác giả, 5 mức", "why": "Mức ≥ 4: 105/109 cặp đúng; mức 0: 16/30.610", "ablation": 1.0},
+      {"name": "Năm", "calc": "|năm entry − năm S2|: 0, 1, ≥ 2", "why": "Lệch 0 năm: 11,9% đúng; ≥ 2 năm: 0,25%", "ablation": 1.0},
+      {"name": "arXiv ID", "calc": "Entry ghi arXiv ID của ứng viên", "why": "Trùng ID: 99/99 cặp đúng", "ablation": 1.0}
     ],
     "title_buckets": {"labels": ["0", "1", "2", "3", "4", "5"], "rate": [0.0000, 0.0000, 0.0161, 0.4000, 0.7500, 1.0000]},
     "author_buckets": {"labels": ["0", "1", "2", "3", "4", "5"], "rate": [0.0005, 0.1553, 0.6642, 0.8333, 0.9787, 0.9516]}
+  },
+  "takeaway": "Sửa dữ liệu ở cả 3 giai đoạn, nên 4 đặc trưng đơn giản đủ xếp đúng mọi entry gán tay trên tập test",
+  "strip": {
+    "_nguon": "papers, references: dataset nhóm (data/hf-build-v6.json). elements, hierarchy, bibtex: M2 v5 (data/parse-v5/*/metrics.json cộng 5 Range: elements_after_dedup, hierarchy_edges, bibtex_entries_after_dedup); dataset public sẽ dựng lại từ bảng này. predictions: số dòng đổi sau lượt chạy lại M3 nên chỉ ghi top-5.",
+    "papers": 24977,
+    "references": 482947,
+    "elements": 9858898,
+    "hierarchy": 14292094,
+    "bibtex": 1086391
+  },
+  "example": {
+    "_nguon": "Entry tay có đích thuộc test (bài 2409.12969, Range nghiem), bảng bibtex/references của dataset nhóm v6 và labels HF 3ac1534. Điểm tính bằng scripts/m3_rank.py (main 2ff0e3d, strict-id, Naive Bayes, --final), chạy lại cho đúng 143/143 như metrics chính thức. Đây là entry duy nhất trong 143 entry vừa không ghi arXiv ID vừa có tiêu đề không trùng hoàn toàn. [[…]] đánh dấu chữ khác nhau giữa hai bên.",
+    "arxiv_id": "2409.12969",
+    "entry": {
+      "key": "yuan2023revisiting",
+      "title": "Revisiting out-of-distribution robustness in nlp: [[Benchmarks]], analysis, and LLMs evaluations",
+      "authors": "Yuan, Lifan; Chen, Yangyi; Cui, Ganqu; … ; Liu, [[Zhiyuan]]; Sun, Maosong",
+      "year": "2023 · NeurIPS",
+      "id": "không ghi"
+    },
+    "ref": {
+      "id": "2306.04618",
+      "title": "Revisiting Out-of-distribution Robustness in NLP: [[Benchmark]], Analysis, and LLMs Evaluations",
+      "authors": "Lifan Yuan; Yangyi Chen; Ganqu Cui; … ; [[Zhi-Yuan]] Liu; Maosong Sun",
+      "year": "S2 không có ngày"
+    },
+    "features": [["Tiêu đề", "mức 4/5"], ["Tác giả", "mức 4/5"], ["Năm", "thiếu"], ["arXiv ID", "thiếu"]],
+    "candidates": 24,
+    "score": 12.15,
+    "runner_up_score": -9.98,
+    "runner_up_title": "Winoground: Probing Vision and Language Models for Visio-Linguistic Compositionality"
+  },
+  "highlights": {
+    "_nguon": "Chọn với Bảo 01/12 theo thông điệp 'dữ liệu sạch → ghép đúng': mỗi milestone một mục. Mỗi mục ghi nguồn ở khóa src.",
+    "items": [
+      {
+        "stage": "M1",
+        "title": "Không bỏ sót Version",
+        "body": "Version chỉ có PDF hoặc bị rút vẫn có bản ghi rỗng.",
+        "result": "2.474 chỉ có PDF + 128 bị rút: vẫn có bản ghi",
+        "src": "data/parse-v5/*/metrics.json: versions_empty_non_tex, versions_empty_unavailable"
+      },
+      {
+        "stage": "M2",
+        "title": "Khôi phục bibliography M1 đã lọc",
+        "body": "16,1% Version TeX mất .bbl do M1 lọc; tải lại, kiểm SHA-256.",
+        "result": "khôi phục 5.673/6.180 Version (91,8%)",
+        "src": "scripts/measure_bib_coverage.py, docs/handoff/2026-11-22-tiep-tuc.md dòng 24 (cộng 5 Range)"
+      },
+      {
+        "stage": "M3",
+        "title": "Rà lại nhãn tay",
+        "body": "So tiêu đề entry với Reference được gán để tìm nhãn sai.",
+        "result": "sửa 63 nhãn sai, thay 7 bài",
+        "src": "HANDOFF 28/11 (HF commit 85faadd: 31 + 32 dòng; 8636c51: 5 bài) và issue #87 (2 bài, 30/11)"
+      }
+    ]
   }
 }

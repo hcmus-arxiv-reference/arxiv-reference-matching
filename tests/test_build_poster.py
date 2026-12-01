@@ -56,4 +56,21 @@ def test_text_is_readable_on_a2_and_mrr_labels_name_their_denominator(tmp_path):
     assert min(sizes) >= 13 and sizes.count(13) <= 2
     texts = " ".join(tf.text for tf in frames)
     # Mẫu số MRR phụ chỉ thêm nhãn tay rỗng; entry tự động rỗng nằm ngoài.
-    assert "nhãn tay rỗng" in texts and "MRR tay (valid)" in texts
+    assert "nhãn tay rỗng" in texts and "Dữ liệu sạch" in texts and "Một ca khó" in texts
+
+
+def test_every_highlight_names_its_source():
+    cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+    items = cfg["highlights"]["items"]
+    # Mỗi milestone đúng một bản sửa dữ liệu.
+    assert [it["stage"] for it in items] == ["M1", "M2", "M3"]
+    assert all(it["title"] and it["result"] and it["src"] for it in items)
+
+
+def test_example_marks_the_words_that_differ():
+    from scripts.build_poster import marked
+    runs = marked("in nlp: [[Benchmarks]], analysis")
+    assert [r[0] for r in runs] == ["in nlp: ", "Benchmarks", ", analysis"]
+    assert runs[1][1]["bold"] and not runs[0][1]
+    ex = json.loads(CONFIG.read_text(encoding="utf-8"))["example"]
+    assert ex["entry"]["title"].count("[[") == ex["ref"]["title"].count("[[") == 1

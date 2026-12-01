@@ -1,5 +1,10 @@
 """Dựng poster A2 dọc (.pptx một trang) từ số liệu trong configs/poster.json.
 
+Bố cục (chốt với nhóm trưởng 01/12, thông điệp "dữ liệu sạch → ghép đúng"), đọc từ trên xuống:
+tiêu đề, câu thông điệp, một ca khó có thật (BibTeX entry ↔ Reference hạng 1, điểm từng đặc trưng),
+dải 6 bảng, hai cột (3 bản sửa dữ liệu | bảng đặc trưng + biểu đồ), hàng đánh giá MRR@5,
+định dạng nhãn (đề M3 yêu cầu trình bày trên poster), mã QR.
+
 python -m scripts.build_poster --out outputs/poster/poster-a2.pptx
 
 Mọi con số nằm ở configs/poster.json kèm nguồn (trang Book, PR, revision HF); script chỉ dàn trang.
@@ -25,18 +30,18 @@ W, H = 16.535, 23.386
 M = 0.7                      # lề trái/phải
 CW = W - 2 * M               # bề rộng nội dung
 GAP = 0.3                    # khoảng cách giữa các mục
-HEAD = 0.8                   # từ đỉnh mục tới nội dung (chỗ cho tiêu đề mục)
-TABLE_H = 2.6                # chiều cao thật của bảng đặc trưng (PowerPoint tự giãn dòng theo chữ)
 FOOTER_H = 0.85              # cạnh mã QR ở chân trang
 BOTTOM = 0.25                # lề dưới
 
 INK = RGBColor(0x1C, 0x27, 0x33)      # màu chủ đạo (nền header, chữ)
 RED = RGBColor(0xB3, 0x1B, 0x1B)      # màu nhấn, lấy từ nhận diện arXiv
-SLATE = RGBColor(0x4E, 0x6E, 0x7A)    # màu phụ cho chuỗi thứ hai của biểu đồ
+SLATE = RGBColor(0x4E, 0x6E, 0x7A)    # chữ kết quả "→ …" của từng mục
+LIGHT = RGBColor(0xC3, 0xC8, 0xCE)    # cột "trước" trong biểu đồ
 MUTED = RGBColor(0x5B, 0x66, 0x70)
 CARD = RGBColor(0xF1, 0xF3, 0xF5)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
-HEAD_FONT, BODY_FONT, MONO_FONT = "Cambria", "Calibri", "Consolas"
+HEAD_FONT = BODY_FONT = "Arial"   # một họ chữ cho cả poster
+MONO_FONT = "Consolas"
 PENDING = "đang đo"          # ô số liệu chưa có (giá trị null trong configs/poster.json)
 
 
@@ -99,39 +104,6 @@ def text(slide, x, y, w, h, paragraphs, *, size=20, color=INK, font=BODY_FONT, b
     return tb
 
 
-def section_title(slide, y, number, title, note):
-    """Tiêu đề mục: số trong vòng tròn đỏ (motif lặp lại), tên mục, ghi chú nhỏ bên phải."""
-    d = 0.62
-    circle = slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(M), Inches(y), Inches(d), Inches(d))
-    circle.fill.solid()
-    circle.fill.fore_color.rgb = RED
-    circle.line.fill.background()
-    circle.shadow.inherit = False
-    tf = circle.text_frame
-    for side in ("margin_left", "margin_right", "margin_top", "margin_bottom"):
-        setattr(tf, side, 0)
-    p = tf.paragraphs[0]
-    p.alignment = PP_ALIGN.CENTER
-    r = p.add_run()
-    r.text = str(number)
-    r.font.size, r.font.bold, r.font.name, r.font.color.rgb = Pt(28), True, HEAD_FONT, WHITE
-    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
-    text(slide, M + d + 0.25, y - 0.02, 9.5, d, title, size=36, bold=True, font=HEAD_FONT,
-         anchor=MSO_ANCHOR.MIDDLE)
-    # Ghi chú hẹp, tối đa hai dòng, để không đè tiêu đề mục dài (mục 2).
-    nw = 4.6
-    text(slide, W - M - nw, y, nw, d, note, size=14, color=MUTED, align=PP_ALIGN.RIGHT,
-         anchor=MSO_ANCHOR.MIDDLE, spacing=0)
-
-
-def stat(slide, x, y, w, h, big, label, *, big_color=RED, fill=CARD):
-    box(slide, x, y, w, h, fill)
-    pad = 0.25
-    text(slide, x + pad, y + 0.1, w - 2 * pad, 0.62, big, size=36, bold=True, color=big_color,
-         font=HEAD_FONT, anchor=MSO_ANCHOR.BOTTOM)
-    text(slide, x + pad, y + 0.76, w - 2 * pad, h - 0.82, label, size=15, color=MUTED, spacing=0)
-
-
 def style_chart(chart, *, legend=True, size=16):
     chart.font.size = Pt(size)
     chart.font.name = BODY_FONT
@@ -160,10 +132,6 @@ def color_series(chart, colors):
         series.format.line.fill.background()
 
 
-def chart_title(slide, x, y, w, title):
-    text(slide, x, y, w, 0.45, title, size=19, bold=True)
-
-
 def qr(slide, url, x, y, d, label):
     buf = io.BytesIO()
     segno.make(url, error="m").save(buf, kind="png", scale=12, border=1, dark="1C2733")
@@ -176,246 +144,245 @@ def qr(slide, url, x, y, d, label):
 
 
 def header(slide, cfg):
-    h = 3.1
+    h = 2.55
     box(slide, 0, 0, W, h, INK, rounded=False, name="Header")
-    text(slide, M, 0.3, CW, 1.5, cfg["title"].split("\n"), size=46, bold=True, color=WHITE, font=HEAD_FONT,
-         anchor=MSO_ANCHOR.TOP, spacing=0)
-    text(slide, M, 1.9, CW, 0.45, cfg["subtitle"], size=21, color=RGBColor(0xC9, 0xD2, 0xDA))
+    text(slide, M, 0.28, CW, 1.3, cfg["title"].split("\n"), size=40, bold=True, color=WHITE,
+         font=HEAD_FONT, spacing=0)
+    text(slide, M, 1.6, CW, 0.4, cfg["subtitle"], size=18, color=RGBColor(0xC9, 0xD2, 0xDA))
     people = []
     for i, m in enumerate(cfg["members"]):
         # Khoảng trắng không ngắt để một tên và MSSV của người đó không bị tách dòng.
-        people.append((("   ·   " if i else "") + m["name"].replace(" ", "\u00a0"), {"bold": True}))
-        people.append(("\u00a0" + (m["mssv"] or "MSSV\u00a0________"), {"color": RGBColor(0xC9, 0xD2, 0xDA)}))
-    text(slide, M, 2.4, CW, 0.65, [people], size=16, color=WHITE)
+        people.append((("  ·  " if i else "") + m["name"].replace(" ", " "), {"bold": True}))
+        people.append((" " + (m["mssv"] or "MSSV ________"), {"color": RGBColor(0xC9, 0xD2, 0xDA)}))
+    text(slide, M, 2.02, CW, 0.45, [people], size=15, color=WHITE)
     return h
 
 
-def pipeline(slide, y, d):
-    """Dải bốn bước M1 → M2 → M3 → dataset, mỗi bước một con số chính."""
-    steps = [
-        ("M1 · Thu thập", f"{so(d['m1']['assigned'])} bài", f"{so(d['m1']['versions'])} Version + Reference S2"),
-        ("M2 · Parser", f"{so(d['m2']['elements_after'] / 1e6, 2)} triệu", "Element sau khử trùng lặp Version"),
-        ("M3 · Matching", f"{so(d['m3']['manual_entries'] + d['m3']['auto_rows'])}", "BibTeX entry có nhãn tay + tự động"),
-        ("Dataset", "6 bảng", "Parquet, public trên Hugging Face"),
-    ]
-    arrow = 0.42
-    w = (CW - 3 * arrow) / 4
-    h = 1.3
-    for i, (label, big, sub) in enumerate(steps):
-        x = M + i * (w + arrow)
-        box(slide, x, y, w, h, CARD, name=f"Bước {label}")
-        text(slide, x + 0.25, y + 0.1, w - 0.5, 0.35, label, size=16, bold=True, color=MUTED)
-        text(slide, x + 0.25, y + 0.36, w - 0.5, 0.55, big, size=30, bold=True, color=INK, font=HEAD_FONT)
-        text(slide, x + 0.25, y + 0.86, w - 0.5, 0.42, sub, size=14, color=MUTED, spacing=0)
-        if i < 3:
-            a = slide.shapes.add_shape(MSO_SHAPE.CHEVRON, Inches(x + w + 0.1), Inches(y + h / 2 - 0.22),
-                                       Inches(arrow - 0.2), Inches(0.44))
-            a.fill.solid()
-            a.fill.fore_color.rgb = RED
-            a.line.fill.background()
-            a.shadow.inherit = False
+def marked(s, base=None, hi=None):
+    """Tách chuỗi có [[…]] thành các run; phần trong [[…]] tô đỏ đậm để chỉ chữ khác nhau."""
+    base, hi = base or {}, hi or {"bold": True, "color": RED}
+    runs = []
+    for i, part in enumerate(s.replace("]]", "[[").split("[[")):
+        if part:
+            runs.append((part, {**base, **hi} if i % 2 else dict(base)))
+    return runs
+
+
+def heading(slide, y, title, sub=None, *, x=M, w=CW):
+    """Tiêu đề một khối: chữ đậm 26pt, dòng phụ xám ngay dưới."""
+    text(slide, x, y, w, 0.5, title, size=26, bold=True, name=f"Tiêu đề {title}")
+    if not sub:
+        return 0.55
+    text(slide, x, y + 0.52, w, 0.4, sub, size=16, color=MUTED)
+    return 0.95
+
+
+def takeaway(slide, y, d):
+    """Câu thông điệp một dòng ngay dưới tiêu đề; số MRR lấy từ config."""
+    h = 0.95
+    box(slide, M, y, 0.09, h, RED, rounded=False, name="Vạch thông điệp")
+    m3 = d["m3"]
+    text(slide, M + 0.3, y, CW - 0.3, h, [[
+        (d["takeaway"] + " ", {}),
+        (f"(MRR@5 = {mrr(m3['mrr_test_manual'])}).", {"bold": True, "color": RED}),
+    ]], size=24, anchor=MSO_ANCHOR.MIDDLE, spacing=0, name="Câu thông điệp")
     return h
 
 
-def section_m1(slide, y, m1):
-    section_title(slide, y, 1, "Thu thập: một Engine cho 5 Range",
-                  "Colab CPU, mỗi Range một phiên; số liệu từ Book M1")
-    top = y + HEAD
-    sw, sh = 3.2, 1.3
-    stats = [
-        (pct(m1["complete"], m1["assigned"]), "Publication hoàn chỉnh\n" + f"{so(m1['complete'])}/{so(m1['assigned'])}"),
-        (pct(m1["versions_tex"], m1["versions"]), "Version có source TeX"),
-        (so(m1["references_rows"]), "Reference có arXiv ID\n" + f"(trong {so(m1['s2_rows'])} dòng S2)"),
-        (so(m1["total_hours"], 1) + " giờ", "tổng thời gian chạy\n(cộng 5 Range trên Colab)"),
-    ]
-    for i, (big, label) in enumerate(stats):
-        stat(slide, M + (i % 2) * (sw + 0.25), top + (i // 2) * (sh + 0.25), sw, sh, big, label)
-    cx = M + 2 * sw + 0.25 + 0.5
-    cw = W - M - cx
-    wait = [r["versions"] * m1["request_gap_s"] / 3600 for r in m1["ranges"]]
-    share = sum(wait) / sum(r["hours"] for r in m1["ranges"])
-    chart_title(slide, cx, top - 0.05, cw, f"{so(100 * share)}% thời gian là chờ bắt buộc 3,1 giây giữa hai request arXiv")
-    data = CategoryChartData()
-    data.categories = [r["range"] for r in m1["ranges"]]
-    data.add_series("Chờ bắt buộc (Version × 3,1 s)", [round(v, 2) for v in wait])
-    data.add_series("Phần còn lại", [round(r["hours"] - v, 2) for r, v in zip(m1["ranges"], wait)])
-    gf = slide.shapes.add_chart(XL_CHART_TYPE.BAR_STACKED, Inches(cx), Inches(top + 0.4), Inches(cw), Inches(2.45), data)
-    gf.name = "Biểu đồ giờ chạy M1"
-    ch = gf.chart
-    style_chart(ch, size=14)
-    color_series(ch, [INK, SLATE])
-    ch.plots[0].gap_width = 45
-    ch.value_axis.maximum_scale = 14
-    ch.value_axis.major_unit = 2
-    ch.value_axis.has_title = True
-    ch.value_axis.axis_title.text_frame.text = "giờ trên Colab CPU"
-    ch.value_axis.axis_title.text_frame.paragraphs[0].runs[0].font.size = Pt(14)
-    note_y = top + 2 * sh + 0.25 + 0.25
-    text(slide, M, note_y, CW, 0.75, [[
-        ("Điểm khác biệt. ", {"bold": True, "color": RED}),
-        ("Mỗi thành viên tự viết một crawler, rồi nhóm ghép cách làm tốt nhất của từng Stage vào một Engine. "
-         "Đọc metadata từ snapshot arXiv và lấy References theo lô qua /paper/batch: một Range giảm từ "
-         f"{so(m1['old_range_hours'], 1)} xuống {so(m1['new_range_hours'], 1)} giờ. "
-         f"Bỏ hình giảm {so(m1['size_cut_min'], 1)}–{so(m1['size_cut_max'], 1)}% dung lượng mỗi bài.", {})]],
-         size=16)
-    return note_y + 0.7 - y
-
-
-def section_m2(slide, y, m2):
-    section_title(slide, y, 2, "Parser: cây phân cấp và khử trùng lặp",
-                  m2["run_note"])
-    top = y + HEAD
-    cw = 7.3
-    chart_title(slide, M, top - 0.05, cw, "Khử trùng lặp giữa các Version (triệu dòng)")
-    data = CategoryChartData()
-    data.categories = ["Element", "BibTeX entry"]
-    data.add_series("Trước (mọi Version)", [round(m2["elements_before"] / 1e6, 2), round(m2["bibtex_before"] / 1e6, 2)])
-    data.add_series("Sau khử trùng lặp", [round(m2["elements_after"] / 1e6, 2), round(m2["bibtex_after"] / 1e6, 2)])
-    gf = slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(M), Inches(top + 0.4), Inches(cw), Inches(2.4), data)
-    gf.name = "Biểu đồ khử trùng lặp M2"
-    ch = gf.chart
-    style_chart(ch, size=14)
-    color_series(ch, [SLATE, RED])
-    plot = ch.plots[0]
-    plot.gap_width = 60
-    plot.has_data_labels = True
-    dl = plot.data_labels
-    dl.number_format = '0.00'
-    dl.number_format_is_linked = False
-    dl.position = XL_LABEL_POSITION.OUTSIDE_END
-    dl.font.size = Pt(14)
-    rx = M + cw + 0.5
-    rw = W - M - rx
-    stat(slide, rx, top, rw / 2 - 0.12, 1.3, so(m2["parse_rate"], 1) + "%",
-         f"Version TeX parse được\n{so(m2['versions_parsed'])}/{so(m2['versions_with_tex'])}")
-    stat(slide, rx + rw / 2 + 0.12, top, rw / 2 - 0.12, 1.3,
-         "−" + so(100 * (1 - m2["elements_after"] / m2["elements_before"])) + "%",
-         "Element nhờ dùng chung\nelement_id giữa Version", big_color=INK)
-    bullets = [
-        [("element_id băm theo cây con: ", {"bold": True}),
-         ("hai cây con giống hệt sau chuẩn hóa nhận cùng id, nên khử trùng lặp là hợp tập.", {})],
-        [("Khôi phục bibliography: ", {"bold": True}),
-         ("lấy lại .bib/.bbl mà M1 đã lọc, không sửa dữ liệu thô.", {})],
-        [("Sửa theo traceback: ", {"bold": True}),
-         (f"{so(m2['versions_parsed_before'])} → {so(m2['versions_parsed'])} Version parse được; "
-          f"còn {so(m2['failed'])} lỗi do giới hạn của cách đọc tĩnh.", {})],
-    ]
-    text(slide, rx, top + 1.5, rw, 1.5, bullets, size=16, spacing=5)
-    return HEAD + 2.8
-
-
-def section_m3(slide, y, m3, feat, labels):
-    section_title(slide, y, 3, "Matching: xếp hạng Reference",
-                  "nhãn trên HF nhóm, mô hình ở PR #89")
-    top = y + HEAD
+def example(slide, y, d):
+    """Hình chính: một BibTeX entry thật ↔ Reference mô hình xếp hạng 1, kèm mức của từng đặc trưng."""
+    ex = d["example"]
+    h0 = heading(slide, y, "Một ca khó trong tập test",
+                 f"Không ghi arXiv ID, lệch vài chữ, vẫn đúng hạng 1 trong {ex['candidates']} ứng viên "
+                 f"(bài {ex['arxiv_id']}).")
+    y += h0 + 0.15
+    mid_w, h = 3.6, 3.3
+    cw = (CW - mid_w - 0.5) / 2
+    xs = [M, M + cw + 0.25 + mid_w + 0.25]
     cards = [
-        ("Nhãn tay", f"{m3['manual_pubs']} bài · {so(m3['manual_entries'])} entry",
-         f"{so(m3['manual_pairs'])} cặp khớp, {so(m3['manual_empty'])} entry không có Reference (nhãn rỗng hợp lệ)"),
-        ("Nhãn tự động", f"{so(m3['auto_pubs'])} bài · {so(m3['auto_rows'])} dòng",
-         f"Matcher luật, đo trên {m3['auto_eval_entries']} entry tay: precision {so(m3['auto_precision'], 2)}%, "
-         f"recall {so(m3['auto_recall'], 2)}%"),
-        ("Chia theo Publication", "train / valid / test",
-         " · ".join(f"{s['partition']} {s['manual']}+{s['auto']}" for s in m3["splits"]) + " (tay + tự động)"),
+        ("BibTeX entry (M2)", ex["entry"]["key"], ex["entry"], [("Năm", ex["entry"]["year"]),
+                                                              ("arXiv ID", ex["entry"]["id"])]),
+        ("Reference hạng 1 (M1)", ex["ref"]["id"], ex["ref"], [("Năm", ex["ref"]["year"])]),
     ]
-    cw = (CW - 2 * 0.3) / 3
-    ch_ = 1.3
-    for i, (label, big, sub) in enumerate(cards):
-        x = M + i * (cw + 0.3)
-        box(slide, x, top, cw, ch_, CARD)
-        text(slide, x + 0.25, top + 0.12, cw - 0.5, 0.35, label, size=16, bold=True, color=MUTED)
-        text(slide, x + 0.25, top + 0.42, cw - 0.5, 0.5, big, size=24, bold=True, font=HEAD_FONT)
-        text(slide, x + 0.25, top + 0.84, cw - 0.5, 0.45, sub, size=14, color=MUTED, spacing=0)
+    for x, (kind, sub, item, extra) in zip(xs, cards):
+        box(slide, x, y, cw, h, CARD, name=f"Thẻ {kind}")
+        text(slide, x + 0.3, y + 0.2, cw - 0.6, 0.4, [[(kind + "  ", {"bold": True, "color": RED}),
+             (sub, {"color": MUTED, "font": MONO_FONT, "size": 15})]], size=17)
+        text(slide, x + 0.3, y + 0.75, cw - 0.6, 1.5, [marked(item["title"])], size=19, bold=False,
+             spacing=0)
+        lines = [[("Tác giả  ", {"color": MUTED})] + marked(item["authors"])]
+        lines += [[(k + "  ", {"color": MUTED}), (v, {})] for k, v in extra]
+        text(slide, x + 0.3, y + 1.95, cw - 0.6, 1.3, lines, size=15, spacing=3)
+    # Cột giữa: mức của từng đặc trưng và điểm, chữ "thiếu" là một mức riêng (không bị phạt).
+    mx = M + cw + 0.25
+    rows = [[(f"{name}  ", {"bold": True}), (val, {"color": RED if "mức" in val else MUTED, "bold": True})]
+            for name, val in ex["features"]]
+    text(slide, mx, y + 0.1, mid_w, 1.8, rows, size=19, align=PP_ALIGN.CENTER, spacing=6,
+         name="Mức đặc trưng")
+    text(slide, mx, y + 1.8, mid_w, 0.35, "←  so từng cặp  →", size=15, color=MUTED, align=PP_ALIGN.CENTER)
+    text(slide, mx, y + 2.15, mid_w, 1.15, [
+        [("điểm " + so(ex["score"], 1), {"bold": True, "size": 26, "color": RED})],
+        [(f"ứng viên hạng 2: {so(ex['runner_up_score'], 1)}", {"size": 15, "color": MUTED})],
+        [("“thiếu” là mức riêng, không bị trừ", {"size": 14, "color": MUTED})],
+    ], align=PP_ALIGN.CENTER, spacing=2, name="Điểm ví dụ")
+    return h0 + 0.15 + h
 
-    # Đặc trưng: bảng lý do bên trái, phân tích tỉ lệ cặp đúng theo mức bên phải.
-    fy = top + ch_ + 0.3
-    tw = 9.0
-    chart_title(slide, M, fy, tw, "4 đặc trưng cho mỗi cặp (entry, Reference cùng bài)")
+
+def strip(slide, y, d):
+    """Dải tổng quan một hàng: nguồn → 6 bảng theo milestone → dự đoán."""
+    s, m1 = d["strip"], d["m1"]
+    groups = [
+        ("Nguồn", [("arXiv", "metadata, .tex"), ("Semantic Scholar", "trích dẫn")]),
+        ("M1 · Crawl", [("papers", so(s["papers"])), ("references", so(s["references"]))]),
+        ("M2 · Parser", [("elements", so(s["elements"] / 1e6, 2) + " tr"),
+                         ("hierarchy", so(s["hierarchy"] / 1e6, 2) + " tr"),
+                         ("bibtex", so(s["bibtex"] / 1e6, 2) + " tr")]),
+        ("M3 · Ghép", [("predictions", "top-5 mỗi entry")]),
+    ]
+    tile_h, gap, arrow = 0.95, 0.12, 0.42
+    n = sum(len(g[1]) for g in groups)
+    tw = (CW - arrow * (len(groups) - 1) - gap * (n - len(groups))) / n
+    x = M
+    for gi, (name, tiles) in enumerate(groups):
+        gw = len(tiles) * tw + (len(tiles) - 1) * gap
+        text(slide, x, y, gw, 0.35, name, size=16, bold=True, color=MUTED, align=PP_ALIGN.CENTER)
+        for ti, (t, v) in enumerate(tiles):
+            tx = x + ti * (tw + gap)
+            src = gi == 0
+            box(slide, tx, y + 0.4, tw, tile_h, CARD if src else INK, name=f"Bảng {t}")
+            text(slide, tx, y + 0.4, tw, tile_h, [
+                [(t, {"font": BODY_FONT if src else MONO_FONT, "size": 16, "bold": True,
+                      "color": INK if src else WHITE})],
+                [(v, {"size": 15, "color": MUTED if src else RGBColor(0xC9, 0xD2, 0xDA)})],
+            ], align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, spacing=0)
+        x += gw
+        if gi < len(groups) - 1:
+            text(slide, x, y + 0.4, arrow, tile_h, "→", size=26, color=RED, bold=True,
+                 align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+            x += arrow
+    note = (f"Crawl {so(m1['new_range_hours'], 1)} giờ một Range (bản đầu {so(m1['old_range_hours'], 1)} giờ) · "
+            f"{so(d['m2']['parse_rate'], 1)}% Version có TeX thành cây Element "
+            f"({so(d['m2']['versions_parsed'])}/{so(d['m2']['versions_with_tex'])})")
+    text(slide, M, y + 0.4 + tile_h + 0.1, CW, 0.35, note, size=15, color=MUTED, align=PP_ALIGN.CENTER)
+    return 0.4 + tile_h + 0.1 + 0.35
+
+
+def fixes(slide, x, y, w, d):
+    """Cột trái: ba bản sửa dữ liệu, mỗi milestone một mục (vấn đề và cách sửa → kết quả)."""
+    h = heading(slide, y, "Dữ liệu sạch trước khi ghép", "Mỗi milestone một lỗi tốn công nhất",
+                x=x, w=w)
+    ty = y + h + 0.2
+    for it in d["highlights"]["items"]:
+        text(slide, x, ty, 0.75, 0.45, it["stage"], size=17, bold=True, color=WHITE, align=PP_ALIGN.CENTER,
+             anchor=MSO_ANCHOR.MIDDLE, name=f"Nhãn {it['stage']}")
+        slide.shapes[-1].fill.solid()
+        slide.shapes[-1].fill.fore_color.rgb = INK
+        text(slide, x + 0.95, ty, w - 0.95, 1.5, [
+            [(it["title"], {"bold": True, "size": 19})],
+            [(it["body"], {"size": 15, "color": MUTED})],
+            [("→ " + it["result"], {"bold": True, "size": 17, "color": RED})],
+        ], spacing=2)
+        ty += 1.55
+    return h + 0.2 + 3 * 1.55
+
+
+def features(slide, x, y, w, d):
+    """Cột phải: bảng 4 đặc trưng (cách tính, bằng chứng từ dữ liệu) và biểu đồ % cặp đúng theo tiêu đề."""
+    feat = d["features"]
+    h = heading(slide, y, "4 đặc trưng, mỗi đặc trưng có bằng chứng",
+                f"Đo trên {so(feat['pairs'])} cặp entry–ứng viên của nhãn tay train", x=x, w=w)
+    ty = y + h + 0.15
     rows = feat["rows"]
-    tbl = slide.shapes.add_table(len(rows) + 1, 4, Inches(M), Inches(fy + 0.45), Inches(tw), Inches(TABLE_H)).table
-    widths = [1.15, 2.6, 3.95, 1.3]
+    th = 0.5 * (len(rows) + 1)
+    tbl = slide.shapes.add_table(len(rows) + 1, 3, Inches(x), Inches(ty), Inches(w), Inches(th)).table
+    widths = [1.25, 3.0, w - 4.25]
     for j, wd in enumerate(widths):
         tbl.columns[j].width = Inches(wd)
-    # Cột cuối là ablation: MRR@5 trên pool tay của valid khi bỏ riêng đặc trưng đó.
-    head = ["Đặc trưng", "Cách tính", "Vì sao (đo trên train)", "Bỏ đi: MRR tay (valid)"]
-    for j, h_ in enumerate(head):
-        _cell(tbl.cell(0, j), h_, bold=True, color=WHITE, fill=INK)
-    for i, r in enumerate(rows, start=1):
-        fill = CARD if i % 2 else WHITE
-        for j, key in enumerate(("name", "calc", "why")):
-            _cell(tbl.cell(i, j), r[key], bold=(j == 0), fill=fill)
-        value = r.get("ablation")
-        _cell(tbl.cell(i, 3), mrr(value), bold=value is not None, fill=fill,
-              color=INK if value is not None else MUTED)
-    cx = M + tw + 0.45
-    cwid = W - M - cx
-    base = feat["positives"] / feat["pairs"]
-    chart_title(slide, cx, fy, cwid, f"Tỉ lệ cặp đúng theo mức (cơ sở {so(100 * base, 1)}%)")
+    for i, cells in enumerate([("Đặc trưng", "Cách tính", "Bằng chứng từ dữ liệu")] +
+                              [(r["name"], r["calc"], r["why"]) for r in rows]):
+        for j, val in enumerate(cells):
+            c = tbl.cell(i, j)
+            c.fill.solid()
+            c.fill.fore_color.rgb = INK if i == 0 else (CARD if i % 2 else WHITE)
+            c.margin_left = c.margin_right = Inches(0.08)
+            c.margin_top = c.margin_bottom = Inches(0.03)
+            c.vertical_anchor = MSO_ANCHOR.MIDDLE
+            tf = c.text_frame
+            tf.word_wrap = True
+            r = tf.paragraphs[0].add_run()
+            r.text = val
+            r.font.size = Pt(14 if i else 15)
+            r.font.name = BODY_FONT
+            r.font.bold = i == 0 or j == 0
+            r.font.color.rgb = WHITE if i == 0 else INK
+    cy = ty + th + 0.25
+    text(slide, x, cy, w, 0.35, "% cặp là cặp đúng theo mức trùng tiêu đề (0–5)", size=16, bold=True)
+    rates = [round(100 * r) for r in feat["title_buckets"]["rate"]]
     data = CategoryChartData()
     data.categories = feat["title_buckets"]["labels"]
-    data.add_series("Tiêu đề", feat["title_buckets"]["rate"])
-    data.add_series("Tác giả", feat["author_buckets"]["rate"])
-    gf = slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(cx), Inches(fy + 0.4), Inches(cwid), Inches(TABLE_H + 0.05), data)
-    gf.name = "Biểu đồ đặc trưng M3"
-    chart = gf.chart
-    style_chart(chart, size=14)
-    color_series(chart, [RED, SLATE])
-    chart.plots[0].gap_width = 70
-    chart.value_axis.tick_labels.number_format = '0%'
-    chart.value_axis.tick_labels.number_format_is_linked = False
-    chart.value_axis.maximum_scale = 1.0
-    chart.value_axis.major_unit = 0.25
-    chart.category_axis.has_title = True
-    chart.category_axis.axis_title.text_frame.text = "mức Jaccard (0 = không trùng, 5 = trùng hết)"
-    chart.category_axis.axis_title.text_frame.paragraphs[0].runs[0].font.size = Pt(14)
-
-    # Hàng cuối: định dạng nhãn (đề yêu cầu trình bày trên poster) bên trái; mô hình và MRR@5 bên phải.
-    my = fy + 0.45 + TABLE_H + 0.25
-    rh = 2.4
-    lw = 7.0
-    box(slide, M, my, lw, rh, CARD, name="Định dạng nhãn")
-    text(slide, M + 0.25, my + 0.12, lw - 0.5, 0.35, [[("Định dạng nhãn ", {"bold": True, "color": RED}),
-         ("(CSV, cùng cho nhãn tay và tự động)", {"color": MUTED, "size": 14})]], size=16)
-    mono_h = 0.23 * (1 + len(labels["examples"]))
-    text(slide, M + 0.25, my + 0.5, lw - 0.5, mono_h, [labels["columns"]] + labels["examples"],
-         size=13, font=MONO_FONT, spacing=1)
-    ny = my + 0.5 + mono_h + 0.08
-    text(slide, M + 0.25, ny, lw - 0.5, my + rh - 0.08 - ny, labels["notes"], size=14, color=MUTED, spacing=2)
-
-    rx = M + lw + 0.3
-    rw = W - M - rx
-    text(slide, rx, my, rw, 0.7, [
-        [("Mô hình. ", {"bold": True, "color": RED}), (m3["model"] + f" (MRR@5 {mrr(m3['mrr_valid'])}, "
-         f"{m3['mrr_valid_n']}); xếp hạng Reference cùng bài, lấy top 5.", {})],
-        [("Không dùng LLM hay mô hình pretrained.", {"color": MUTED, "size": 14})],
-    ], size=15, spacing=2)
-    text(slide, rx, my + 0.74, rw, 0.32, "MRR@5 trên test (chấm một lần sau khi chốt mô hình trên valid)",
-         size=15, bold=True)
-    sy = my + 1.1
-    sh = rh - 1.1
-    sw = (rw - 2 * 0.25) / 3
-    # Số chính là phần nhãn tay: nhãn tự động dùng chính tín hiệu tiêu đề và ID của ranker.
-    stat(slide, rx, sy, sw, sh, mrr(m3["mrr_test_manual"]), f"nhãn tay\n{m3['mrr_test_manual_n']} entry có đích")
-    no_id = m3.get("mrr_no_id")
-    stat(slide, rx + sw + 0.25, sy, sw, sh, mrr(no_id, blank="—"),
-         "tay, không có arXiv ID\n" + (m3.get("mrr_no_id_n") or PENDING),
-         big_color=INK if no_id is not None else MUTED)
-    stat(slide, rx + 2 * (sw + 0.25), sy, sw, sh, mrr(m3["mrr_test_with_empty"]),
-         f"tay + tự động, kể cả\nnhãn tay rỗng {m3['mrr_test_with_empty_n']}", big_color=INK)
-    return my + rh - y
+    data.add_series("Tỉ lệ cặp đúng", rates)
+    ch_h = 1.9
+    gf = slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(x), Inches(cy + 0.35), Inches(w),
+                                Inches(ch_h), data)
+    gf.name = "Biểu đồ đặc trưng tiêu đề"
+    ch = gf.chart
+    style_chart(ch, legend=False, size=14)
+    color_series(ch, [LIGHT])
+    ch.plots[0].gap_width = 55
+    ch.value_axis.visible = False
+    ch.value_axis.has_major_gridlines = False
+    pt_ = ch.plots[0].series[0].points[len(rates) - 1]
+    pt_.format.fill.solid()
+    pt_.format.fill.fore_color.rgb = RED
+    for point, v in zip(ch.plots[0].series[0].points, rates):
+        dl = point.data_label
+        dl.position = XL_LABEL_POSITION.OUTSIDE_END
+        dl.text_frame.text = so(v) + "%"
+        run = dl.text_frame.paragraphs[0].runs[0]
+        run.font.size, run.font.bold, run.font.color.rgb = Pt(14), True, INK
+    return h + 0.15 + th + 0.25 + 0.35 + ch_h
 
 
-def _cell(cell, value, *, bold=False, color=INK, fill=WHITE, size=14):
-    cell.fill.solid()
-    cell.fill.fore_color.rgb = fill
-    cell.margin_left = cell.margin_right = Inches(0.1)
-    cell.margin_top = cell.margin_bottom = Inches(0.04)
-    cell.vertical_anchor = MSO_ANCHOR.MIDDLE
-    tf = cell.text_frame
-    tf.word_wrap = True
-    p = tf.paragraphs[0]
-    r = p.add_run()
-    r.text = value
-    r.font.size, r.font.bold, r.font.name, r.font.color.rgb = Pt(size), bold, BODY_FONT, color
+def evaluation(slide, y, d):
+    """Hàng đánh giá: MRR@5 chính (entry tay có đích), hai số phụ, ablation và thống kê nhãn."""
+    m3, feat = d["m3"], d["features"]
+    h = 2.35
+    box(slide, M, y, CW, h, CARD, name="Đánh giá")
+    text(slide, M + 0.3, y + 0.15, 6, 0.45, [[("Đánh giá trên tập test  ", {"bold": True, "size": 22}),
+         ("MRR@5, chấm một lần", {"color": MUTED, "size": 15})]], size=22)
+    cells = [
+        (mrr(m3["mrr_test_manual"]), f"entry gán tay có đích ({m3['mrr_test_manual_n']})", 54, RED),
+        (mrr(m3["mrr_test_manual_with_empty"]), f"tính cả nhãn tay rỗng ({m3['mrr_test_manual_with_empty_n']})",
+         40, INK),
+        (m3["mrr_no_id_n"].split()[0], "entry không ghi arXiv ID vẫn đúng hạng 1", 40, INK),
+    ]
+    cw = (CW - 0.6) / 3
+    for i, (big, label, size, color) in enumerate(cells):
+        cx = M + 0.3 + i * cw
+        text(slide, cx, y + 0.6, cw - 0.2, 0.85, big, size=size, bold=True, color=color, anchor=MSO_ANCHOR.BOTTOM)
+        text(slide, cx, y + 1.47, cw - 0.2, 0.35, label, size=15, color=MUTED)
+    abl = next(r for r in feat["rows"] if r["name"] == "Tiêu đề")["ablation"]
+    text(slide, M + 0.3, y + 1.9, CW - 0.6, 0.4, [[
+        (f"{m3['model']}", {"bold": True}),
+        (f" · bỏ đặc trưng tiêu đề: {mrr(abl)} (valid) · nhãn: {m3['manual_pubs']} bài tay, "
+         f"{so(m3['auto_pubs'])} bài tự động (precision {so(m3['auto_precision'], 0)}%)", {}),
+    ]], size=14, color=INK, spacing=0)
+    return h
+
+
+def label_format(slide, y, labels):
+    """Đề M3: định dạng nhãn phải được trình bày trên poster. Dải gọn, dòng CSV chữ đơn cách."""
+    h = 1.2
+    box(slide, M, y, CW, h, WHITE, name="Định dạng nhãn")
+    slide.shapes[-1].line.color.rgb = RGBColor(0xC9, 0xCF, 0xD5)
+    lw = 7.6
+    text(slide, M + 0.25, y + 0.1, lw, 0.32, [[("Định dạng nhãn ", {"bold": True, "color": RED}),
+         ("(CSV, chung cho nhãn tay và tự động)", {"color": MUTED, "size": 14})]], size=16)
+    text(slide, M + 0.25, y + 0.47, lw, 0.5, [labels["columns"]] + labels["examples"], size=14,
+         font=MONO_FONT, spacing=1)
+    text(slide, M + lw + 0.4, y + 0.1, CW - lw - 0.65, h - 0.15, labels["notes"], size=14, color=MUTED,
+         spacing=1)
+    return h
 
 
 def footer(slide, y, links):
@@ -433,10 +400,15 @@ def build(cfg, out):
     prs.core_properties.author = "Nhóm 3 KHDL24"
     slide = prs.slides.add_slide(prs.slide_layouts[6])  # layout trống
     y = header(slide, cfg["header"]) + GAP
-    y += pipeline(slide, y, cfg) + GAP
-    y += section_m1(slide, y, cfg["m1"]) + GAP
-    y += section_m2(slide, y, cfg["m2"]) + GAP
-    y += section_m3(slide, y, cfg["m3"], cfg["features"], cfg["labels"]) + GAP
+    y += takeaway(slide, y, cfg) + 0.35
+    y += example(slide, y, cfg) + 0.4
+    y += strip(slide, y, cfg) + 0.45
+    lw = 6.6
+    left = fixes(slide, M, y, lw, cfg)
+    right = features(slide, M + lw + 0.5, y, CW - lw - 0.5, cfg)
+    y += max(left, right) + 0.35
+    y += evaluation(slide, y, cfg) + GAP
+    y += label_format(slide, y, cfg["labels"]) + GAP
     if y + FOOTER_H > H - BOTTOM:
         raise ValueError(f"Nội dung tràn khổ A2: chân trang bắt đầu ở {y:.2f} in, khổ cao {H} in")
     footer(slide, y, cfg["links"])
