@@ -1,6 +1,6 @@
 # Xếp hạng Reference và đánh giá M3
 
-**Revision số liệu.** Số cho poster nằm trong [metrics.json của lượt chạy](m3/e4f0cdc/metrics.json). Các bảng M3 chính thức và phân tích bên dưới dùng snapshot HF `e4f0cdc06673067e911b09f17b5f6923caa7deb6`. Mẫu đối chứng 5 bài của Liệu được ghi riêng. Sau khi nhóm chốt thay bài (#87) và sửa khóa nhãn (#99), dùng cùng một revision cho mọi bảng và lấy số poster từ `metrics.json` của lượt chạy đó.
+**Revision số liệu.** Số cho poster nằm trong [metrics.json của lượt chạy](m3/13a0a27/metrics.json). Các bảng M3 chính thức và phân tích bên dưới dùng snapshot HF `13a0a27886069ea800a971030176fb2637471cca` và CSV `m3-group-20261201-213113.csv`. Snapshot này có split thay hai bài (#87), ba khóa nhãn tay đã sửa (#99) và bảng M2 v5. Mẫu đối chứng trên 5 bài của Liệu có tập bài riêng.
 
 Với mỗi BibTeX entry, mô hình xếp hạng các Reference thuộc cùng Publication. Khóa của truy vấn là `(arxiv_id, citation_key)`. Xem [quy ước nhãn và chia tập](m3-gan-nhan.md).
 
@@ -23,11 +23,11 @@ Trong Naive Bayes, Jaccard được mã hóa bằng phần nguyên của 5 × Ja
 
 Tách theo Publication. Trong train, ghép từng entry với từng Reference của cùng bài. Cặp trùng đích là mẫu dương. Nhãn auto rỗng nhưng chắc chắn tạo mẫu âm, nhãn auto chưa chắc và entry ngoài phiếu tay được bỏ qua. Naive Bayes cộng log tỉ số xác suất của từng mức đặc trưng giữa hai lớp, với làm trơn cộng một. Sắp điểm giảm dần, nếu hòa thì sắp theo mã Reference, lấy tối đa 5 ứng viên.
 
-Trên cùng valid, bốn biến thể Naive Bayes (baseline, strict-id, thêm char 3-gram tiêu đề, thêm họ tác giả) và Logistic Regression với biến thể `authors` đều đạt MRR@5 1,0000, kể cả riêng nhóm nhãn tay. Logistic Regression nhận trực tiếp các mức nguyên, nên mức thiếu (−1) được đặt dưới mức 0 trên cùng thang số. Chọn Naive Bayes strict-id theo thứ tự ưu tiên khi hòa. Regex có tiền tố hạn chế nhận nhầm chuỗi số trong DOI hoặc số trang. Sau khi chốt cấu hình mới chấm test một lần. Lượt chính thức sử dụng bốn tín hiệu trên. Phần đặc trưng ngữ cảnh từ hierarchy được theo dõi riêng tại [issue #69](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/issues/69).
+Trong lượt chọn mô hình ở [PR #89](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/pull/89), bốn biến thể Naive Bayes (baseline, strict-id, thêm char 3-gram tiêu đề, thêm họ tác giả) và Logistic Regression với biến thể `authors` đều đạt MRR@5 1,0000 trên valid, kể cả riêng nhóm nhãn tay. Logistic Regression nhận trực tiếp các mức nguyên, nên mức thiếu (−1) được đặt dưới mức 0 trên cùng thang số. Nhóm chọn Naive Bayes `strict-id` theo thứ tự ưu tiên khi hòa. Regex có tiền tố hạn chế nhận nhầm chuỗi số trong DOI hoặc số trang. Trên snapshot sau #87, chạy lại valid với cấu hình đã chọn rồi mới chấm test. Phần đặc trưng ngữ cảnh từ hierarchy được theo dõi riêng tại [issue #69](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/issues/69).
 
 ### Bỏ từng đặc trưng trên các entry gán tay có đích
 
-Phép đo dùng mã trên `main` tại `6d3758a` và split đã nộp ở revision HF `e4f0cdc`. Từ Naive Bayes `strict-id` đã học trên train, cho đặc trưng bị bỏ cùng một giá trị ở mọi ứng viên rồi xếp hạng lại toàn bộ Reference trong từng Publication. Vì điểm là tổng các trọng số, phần đóng góp cố định đó triệt tiêu khi so hai ứng viên. Với Naive Bayes, likelihood được đếm riêng theo từng đặc trưng, nên thứ hạng tương đương huấn luyện lại sau khi bỏ đặc trưng. Logistic Regression học đồng thời các hệ số nên lập luận này chỉ áp dụng cho bảng Naive Bayes. Hàng “Chỉ tiêu đề” chỉ giữ Jaccard trên tập từ. Test được phân tích sau khi chốt cấu hình.
+Phép đo dùng `scripts/m3_ablation.py` tại commit `9622aab` của PR #94. Từ Naive Bayes `strict-id` đã học trên train, cho đặc trưng bị bỏ cùng một giá trị ở mọi ứng viên rồi xếp hạng lại toàn bộ Reference trong từng Publication. Vì điểm là tổng các trọng số, phần đóng góp cố định đó triệt tiêu khi so hai ứng viên. Với Naive Bayes, likelihood được đếm riêng theo từng đặc trưng, nên thứ hạng tương đương huấn luyện lại sau khi bỏ đặc trưng. Logistic Regression học đồng thời các hệ số nên lập luận này chỉ áp dụng cho bảng Naive Bayes. Hàng “Chỉ tiêu đề” chỉ giữ Jaccard trên tập từ. Test được phân tích sau khi chốt cấu hình.
 
 | Tín hiệu dùng để xếp hạng | MRR@5 valid | Hạng 1 / 164 | MRR@5 test | Hạng 1 / 143 |
 |---|---:|---:|---:|---:|
@@ -84,7 +84,7 @@ Thêm containment trên char 3-gram đưa thêm một đích lên hạng 1 trong
 
 ### Một đích đứng hạng 2 trong train
 
-Trong pool tay của train, tổng điểm nghịch đảo là 536,5 cho 537 đích. Riêng entry `Font:1999` của Publication `2409.12359` trích bài về bồi tụ lên hố đen **Kerr**. Đích đúng `astro-ph/9810344` đứng sau bài về hố đen **Schwarzschild** (`astro-ph/9804254`). Cả hai ứng viên có cùng bốn mức đặc trưng `(2, 1, −1, −1)` theo thứ tự tiêu đề, tác giả, năm và ID. Các mức rời rạc đã gộp hai tiêu đề gần giống nhau; năm của hai Reference bị thiếu và entry không có ID tường minh. Hai điểm bằng nhau, nên mã `astro-ph/9804254` đứng trước theo quy tắc phá hòa.
+Trong pool tay của train, tổng điểm nghịch đảo là 572,5 cho 573 đích. Riêng entry `Font:1999` của Publication `2409.12359` trích bài về bồi tụ lên hố đen **Kerr**. Đích đúng `astro-ph/9810344` đứng sau bài về hố đen **Schwarzschild** (`astro-ph/9804254`). Cả hai ứng viên có cùng bốn mức đặc trưng `(2, 1, −1, −1)` theo thứ tự tiêu đề, tác giả, năm và ID. Các mức rời rạc đã gộp hai tiêu đề gần giống nhau. Năm của hai Reference bị thiếu và entry không có ID tường minh. Hai điểm bằng nhau, nên mã `astro-ph/9804254` đứng trước theo quy tắc phá hòa.
 
 ## MRR@5 chính thức
 
@@ -104,11 +104,11 @@ Riêng pool tay, mọi đích đã biết đều đứng đầu. Khi tính cả 
 Từ gốc repo, hai lệnh đầu chạy cấu hình chính thức vào hai thư mục đầu ra mới. Tùy chọn `--hf` cần cấu hình HF của nhóm và tài khoản có quyền đọc dataset private chứa nhãn và split ở revision đã chốt. Người chấm có thể xem bảng dự đoán qua liên kết công khai bên dưới.
 
 ```bash
-python -m scripts.m3_rank --hf --revision e4f0cdc06673067e911b09f17b5f6923caa7deb6 --auto-file m3-group-20261127-150330.csv --model naive-bayes --variant strict-id --out data/m3-valid
-python -m scripts.m3_rank --hf --revision e4f0cdc06673067e911b09f17b5f6923caa7deb6 --auto-file m3-group-20261127-150330.csv --model naive-bayes --variant strict-id --final --out data/m3-final
-python -m scripts.m3_ablation --hf --revision e4f0cdc06673067e911b09f17b5f6923caa7deb6 --auto-file m3-group-20261127-150330.csv --final --out data/m3-poster-e4f0cdc
+python -m scripts.m3_rank --hf --revision 13a0a27886069ea800a971030176fb2637471cca --auto-file m3-group-20261201-213113.csv --model naive-bayes --variant strict-id --out data/m3-valid-13a0a27
+python -m scripts.m3_rank --hf --revision 13a0a27886069ea800a971030176fb2637471cca --auto-file m3-group-20261201-213113.csv --model naive-bayes --variant strict-id --final --out data/m3-final-13a0a27
+python -m scripts.m3_ablation --hf --revision 13a0a27886069ea800a971030176fb2637471cca --auto-file m3-group-20261201-213113.csv --final --out data/m3-poster-13a0a27
 ```
 
 Lệnh thứ ba in các bảng và lưu kết quả vào `metrics.json`, gồm SHA đầy đủ của snapshot HF, tên CSV auto, điểm chính thức trong `official`, số đếm tín hiệu valid, ablation, tập con thiếu ID, lỗi train và mô phỏng tiêu đề. Khi chốt lượt mới, thay cả revision, CSV auto và thư mục đầu ra. Chỉ dùng `--final` sau khi đã chốt mô hình.
 
-Kết quả xếp hạng gồm `metrics.json` và 5 file `tables/<member>/predictions.parquet`, tổng 123.660 dòng. Mỗi dòng ghi khóa entry, partition, ground truth và tối đa năm ứng viên. Bản công khai gộp dự đoán vào một bảng. [Kết quả và so sánh trên PR #89](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/pull/89) · [Bảng predictions công khai, commit 9c18625](https://huggingface.co/datasets/hcmus-arxiv-reference/arxiv_reference_matching_dataset/tree/9c18625ba4d6b10d7025c03ce50bf639c40af248/data/predictions).
+Kết quả xếp hạng gồm `metrics.json` và 5 file `tables/<member>/predictions.parquet`, tổng 123.812 dòng. Mỗi dòng ghi khóa entry, partition, ground truth và tối đa năm ứng viên. SHA của 5 file được bàn giao trong #87. Bản công khai ở commit `9c18625` gộp dự đoán của lượt #89 vào một bảng. [Bàn giao lượt #87](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/issues/87#issuecomment-7316578258) · [Bảng predictions công khai của lượt #89](https://huggingface.co/datasets/hcmus-arxiv-reference/arxiv_reference_matching_dataset/tree/9c18625ba4d6b10d7025c03ce50bf639c40af248/data/predictions).
