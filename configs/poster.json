@@ -39,7 +39,7 @@
     "new_range_hours": 12.07
   },
   "m2": {
-    "_nguon": "Lượt M2 v5 30/11 (commit 2ff0e3d, sau #98, #100, #101; 5 Range, data/parse-v5/<m>/metrics.json cộng lại). Tổng elements/bibtex sau khử trùng lặp của metrics bằng số dòng dataset (đã kiểm ở v4: 9.778.954 và 1.081.003 = data/hf-build-v6.json). Bảng v5 ở dataset private 437bf2b; dataset public chưa dựng lại. versions_parsed_before là lượt v2 (34.933) trước các bản sửa theo traceback. minutes = tổng elapsed_seconds, 6 worker/Range (không hiện trên poster).",
+    "_nguon": "Lượt M2 v5 30/11 (commit 2ff0e3d, sau #98, #100, #101; 5 Range, metrics.json của 5 Range cộng lại; ba Range 2508.02872, 2412.08848, 2410.08025 lấy lượt chạy lại khi máy rảnh, bảng giống từng byte lượt đầu). Tổng elements/bibtex sau khử trùng lặp của metrics bằng số dòng dataset (đã kiểm ở v4: 9.778.954 và 1.081.003 = data/hf-build-v6.json). Bảng v5 ở dataset private 437bf2b; dataset public chưa dựng lại. versions_parsed_before là lượt v2 (34.933) trước các bản sửa theo traceback. minutes = tổng elapsed_seconds (71,8 phút, như Book m2/tich-hop), 6 worker/Range (không hiện trên poster).",
     "run_note": "5 Range, commit 2ff0e3d (sau #100, #101)",
     "versions_parsed": 36548,
     "versions_with_tex": 38285,
@@ -49,7 +49,7 @@
     "elements_after": 9858898,
     "bibtex_before": 19433685,
     "bibtex_after": 1086391,
-    "minutes": 93,
+    "minutes": 72,
     "failed": 1737
   },
   "m3": {
