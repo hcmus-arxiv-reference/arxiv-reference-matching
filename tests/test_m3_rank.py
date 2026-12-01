@@ -9,7 +9,8 @@ from scripts.m3_rank import run
 from src.common.schema import from_records, write_table
 
 
-def test_train_only_ranking_and_empty_gold(tmp_path, monkeypatch):
+@pytest.fixture
+def manual_data(tmp_path):
     root = tmp_path / "input"
     ids = ["2410.00001", "2410.00002", "2410.00003"]
     targets = ["2301.00001", "2301.00002"]
@@ -31,6 +32,11 @@ def test_train_only_ranking_and_empty_gold(tmp_path, monkeypatch):
             writer = csv.DictWriter(stream,fieldnames=rows[0])
             writer.writeheader()
             writer.writerows(rows)
+    return root, ids, targets, entries, splits, labels
+
+
+def test_train_only_ranking_and_empty_gold(tmp_path, monkeypatch, manual_data):
+    root, ids, targets, entries, splits, labels = manual_data
     output = tmp_path/"out"
     metrics = run(root,output)
     assert metrics["valid"]["mrr_at_5"] == 1
@@ -132,3 +138,24 @@ def test_range_quota_rejects_globally_balanced_split():
     owners["valid", "auto", "minh"] = "bao"
     with pytest.raises(ValueError, match="Range bao: valid/auto"):
         check_range_quotas(splits, owners, 2)
+
+
+def test_ablation_on_manual_fixture(tmp_path, manual_data):
+    from scripts.m3_ablation import run_analysis
+
+    root, ids, targets, entries, _, _ = manual_data
+    # A valid entry has an explicit but incorrect ID. The no-ID pool must exclude it.
+    next(e for e in entries if (e["arxiv_id"], e["citation_key"]) == (ids[1], "a"))["url"] = (
+        f"https://arxiv.org/abs/{targets[1]}")
+    write_table(from_records(entries, "bibtex"), "bibtex", root/"tables/lieu/bibtex.parquet")
+
+    report = run_analysis(root, tmp_path / "analysis", final=True)
+    assert report["ablation"]["title-only"]["valid"]["first"] == 2
+    # Train has no ID observations. Equal weights leave reference IDs as the tie-break.
+    assert report["no_id"]["strict-id"]["valid"]["targets"] == 1
+    assert report["valid_feature_counts"]["manual"]["id"] == 0
+    assert report["ablation"]["id-only"]["valid"]["mrr_at_5"] == 0.75
+    assert report["no_id"]["authors-logistic"]["test"]["targets"] == 1
+    assert report["official"]["test"]["mrr_at_5_with_empty"] == 0.5
+    assert report["train_errors"] == []
+    assert report["simulation"]["first-half"]["title"]["targets"] == 2

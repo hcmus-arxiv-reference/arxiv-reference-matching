@@ -1,5 +1,7 @@
 # Xếp hạng Reference và đánh giá M3
 
+**Revision số liệu.** Số cho poster nằm trong [metrics.json của lượt chạy](m3/e4f0cdc/metrics.json). Các bảng M3 chính thức và phân tích bên dưới dùng snapshot HF `e4f0cdc06673067e911b09f17b5f6923caa7deb6`. Mẫu đối chứng 5 bài của Liệu được ghi riêng. Sau khi nhóm chốt thay bài (#87) và sửa khóa nhãn (#99), dùng cùng một revision cho mọi bảng và lấy số poster từ `metrics.json` của lượt chạy đó.
+
 Với mỗi BibTeX entry, mô hình xếp hạng các Reference thuộc cùng Publication. Khóa của truy vấn là `(arxiv_id, citation_key)`. Xem [quy ước nhãn và chia tập](m3-gan-nhan.md).
 
 ## Vì sao chọn bốn tín hiệu?
@@ -12,7 +14,7 @@ Trên valid chính thức có 164 cặp đúng gán tay và 88 cặp đúng gán
 |---|---|---:|---:|
 | Tiêu đề | Jaccard trên tập từ sau khi chuẩn hóa Unicode, bỏ dấu và chuyển chữ thường. Đếm các cặp có Jaccard ≥ 0,8 để đo mức trùng nội dung. | 163 | 88 |
 | Tác giả | Jaccard trên tập từ trong danh sách tên. Trùng tác giả giúp phân biệt công trình có tiêu đề gần nhau. Ngưỡng đếm cũng là 0,8. | 47 | 40 |
-| Năm | Lấy trị tuyệt đối của hiệu giữa năm BibTeX và năm nộp arXiv. Đếm độ lệch 0 hoặc 1 năm để bao quát chênh lệch giữa preprint và bản xuất bản. | 87 | 40 |
+| Năm | Lấy trị tuyệt đối của hiệu giữa năm BibTeX và năm trong `ref_submission_date`, lấy từ `publicationDate` của Semantic Scholar. Đếm độ lệch 0 hoặc 1 năm để bao quát chênh lệch giữa preprint và bản xuất bản. | 87 | 40 |
 | arXiv ID | Tìm mã có tiền tố arXiv, URL abs/pdf hoặc DOI arXiv trong URL, journal, DOI và title. Bỏ hậu tố version rồi so với mã ứng viên. Đếm số mã khớp chính xác. | 39 | 15 |
 
 Trong Naive Bayes, Jaccard được mã hóa bằng phần nguyên của 5 × Jaccard, độ lệch năm từ 2 trở lên gộp chung, và giá trị thiếu có mức riêng. Ngưỡng 0,8 trong bảng chỉ dùng để mô tả dữ liệu. Nhãn tự động cũng dùng tiêu đề và ID, nên nhóm nhãn tay là căn cứ độc lập hơn để đọc kết quả.
@@ -21,11 +23,11 @@ Trong Naive Bayes, Jaccard được mã hóa bằng phần nguyên của 5 × Ja
 
 Tách theo Publication. Trong train, ghép từng entry với từng Reference của cùng bài. Cặp trùng đích là mẫu dương. Nhãn auto rỗng nhưng chắc chắn tạo mẫu âm, nhãn auto chưa chắc và entry ngoài phiếu tay được bỏ qua. Naive Bayes cộng log tỉ số xác suất của từng mức đặc trưng giữa hai lớp, với làm trơn cộng một. Sắp điểm giảm dần, nếu hòa thì sắp theo mã Reference, lấy tối đa 5 ứng viên.
 
-Trên cùng valid, bốn biến thể Naive Bayes (baseline, strict-id, thêm char 3-gram tiêu đề, thêm họ tác giả) và Logistic Regression trên bộ đặc trưng cuối đều đạt MRR@5 1,0000, kể cả riêng nhóm nhãn tay. Chọn Naive Bayes strict-id theo thứ tự ưu tiên khi hòa. Regex có tiền tố hạn chế nhận nhầm chuỗi số trong DOI hoặc số trang. Sau khi chốt cấu hình mới chấm test một lần. Lượt chính thức sử dụng bốn tín hiệu trên. Phần đặc trưng ngữ cảnh từ hierarchy được theo dõi riêng tại [issue #69](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/issues/69).
+Trên cùng valid, bốn biến thể Naive Bayes (baseline, strict-id, thêm char 3-gram tiêu đề, thêm họ tác giả) và Logistic Regression với biến thể `authors` đều đạt MRR@5 1,0000, kể cả riêng nhóm nhãn tay. Logistic Regression nhận trực tiếp các mức nguyên, nên mức thiếu (−1) được đặt dưới mức 0 trên cùng thang số. Chọn Naive Bayes strict-id theo thứ tự ưu tiên khi hòa. Regex có tiền tố hạn chế nhận nhầm chuỗi số trong DOI hoặc số trang. Sau khi chốt cấu hình mới chấm test một lần. Lượt chính thức sử dụng bốn tín hiệu trên. Phần đặc trưng ngữ cảnh từ hierarchy được theo dõi riêng tại [issue #69](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/issues/69).
 
 ### Bỏ từng đặc trưng trên các entry gán tay có đích
 
-Phép đo dùng mã trên `main` tại `6d3758a` và split đã nộp ở revision HF `e4f0cdc`. Từ Naive Bayes `strict-id` đã học trên train, cho đặc trưng bị bỏ cùng một giá trị ở mọi ứng viên rồi xếp hạng lại toàn bộ Reference trong từng Publication. Vì điểm là tổng các trọng số, phần đóng góp cố định đó triệt tiêu khi so hai ứng viên. Hàng “Chỉ tiêu đề” chỉ giữ Jaccard trên tập từ. Test được phân tích sau khi chốt cấu hình.
+Phép đo dùng mã trên `main` tại `6d3758a` và split đã nộp ở revision HF `e4f0cdc`. Từ Naive Bayes `strict-id` đã học trên train, cho đặc trưng bị bỏ cùng một giá trị ở mọi ứng viên rồi xếp hạng lại toàn bộ Reference trong từng Publication. Vì điểm là tổng các trọng số, phần đóng góp cố định đó triệt tiêu khi so hai ứng viên. Với Naive Bayes, likelihood được đếm riêng theo từng đặc trưng, nên thứ hạng tương đương huấn luyện lại sau khi bỏ đặc trưng. Logistic Regression học đồng thời các hệ số nên lập luận này chỉ áp dụng cho bảng Naive Bayes. Hàng “Chỉ tiêu đề” chỉ giữ Jaccard trên tập từ. Test được phân tích sau khi chốt cấu hình.
 
 | Tín hiệu dùng để xếp hạng | MRR@5 valid | Hạng 1 / 164 | MRR@5 test | Hạng 1 / 143 |
 |---|---:|---:|---:|---:|
@@ -37,6 +39,20 @@ Phép đo dùng mã trên `main` tại `6d3758a` và split đã nộp ở revisi
 | Đầy đủ (`strict-id`) | 1,0000 | 164 | 1,0000 | 143 |
 
 Tiêu đề là đặc trưng duy nhất làm MRR@5 giảm khi bỏ riêng trên hai tập này. Trên valid, hai đích rơi xuống hạng 2 và một đích ra ngoài top 5, nên MRR@5 bằng (161 + 2 × ½) / 164. Trên test, một đích xuống hạng 2 và hai đích ra ngoài top 5. Khi còn tiêu đề, bỏ riêng ID, tác giả hoặc năm đều không làm mất đích hạng 1. Ví dụ `2410.11155` ở phép đối chứng trên 5 bài của Liệu cho thấy giới hạn của kết quả này khi xét một mẫu bài khác.
+
+### Mỗi tín hiệu tự xếp hạng được bao nhiêu đích?
+
+Cùng mô hình Naive Bayes và quy tắc phá hòa trên, lần lượt giữ một tín hiệu. Hàng cuối bỏ đồng thời tiêu đề và arXiv ID để đo khả năng xếp hạng khi chỉ còn thông tin thư mục.
+
+| Tín hiệu giữ lại | MRR@5 valid | Hạng 1 / 164 | MRR@5 test | Hạng 1 / 143 |
+|---|---:|---:|---:|---:|
+| Tiêu đề | 1,0000 | 164 | 1,0000 | 143 |
+| Tác giả | 0,9695 | 158 | 0,9720 | 139 |
+| Năm | 0,2080 | 18 | 0,2897 | 24 |
+| arXiv ID | 0,2806 | 42 | 0,2548 | 31 |
+| Tác giả và năm | 0,9738 | 158 | 0,9685 | 138 |
+
+Tác giả là tín hiệu mạnh thứ hai khi đứng riêng. Thêm năm giúp tăng nhẹ MRR trên valid nhưng giảm nhẹ trên test. Với arXiv ID, 39/164 entry valid có mã khớp đích. Ở 125 entry còn lại, mọi ứng viên hòa điểm khi chỉ dùng ID; sắp theo mã tình cờ đưa thêm 3 đích lên đầu. Vì vậy số hạng 1 (42) và số ID khớp (39) đo hai việc khác nhau.
 
 ### Entry gán tay có đích và không có arXiv ID tường minh
 
@@ -53,6 +69,23 @@ Bốn cấu hình hòa cả trên valid lẫn test. Biến thể `title` thêm c
 
 S2ORC (§2.6) ghép tiêu đề bằng trung bình điều hòa của Jaccard và containment, cả hai tính trên tập char 3-gram. Trong M3, Jaccard trên từ và containment trên char 3-gram là hai đầu vào riêng của biến thể `title`. Với tên tác giả, S2AND (JCDL 2021) là nguồn tham khảo về đối chiếu họ và chữ cái đầu. S2AND đánh giá phân biệt danh tính tác giả bằng B³ F1, còn bảng trên đo thứ hạng Reference bằng MRR@5. [S2ORC, mục 2.6](https://arxiv.org/pdf/1911.02782#page=4) · [S2AND](https://arxiv.org/abs/2103.07534).
 
+### Mô phỏng lỗi tiêu đề trên valid
+
+Giữ nguyên 164 entry tay có đích, các Reference, mô hình đã học và tín hiệu ID, tác giả, năm. Mỗi hàng thay đổi riêng tiêu đề BibTeX. Hàng cắt phụ đề giữ nguyên tiêu đề không có dấu hai chấm. Hàng nửa đầu làm tròn lên khi số từ lẻ. Hàng lỗi gõ hoán đổi ký tự thứ hai và thứ ba trong mỗi từ dài ít nhất bốn ký tự.
+
+| Tiêu đề dùng để chấm | MRR@5 `strict-id` | Hạng 1 / 164 | MRR@5 `title` | Hạng 1 / 164 |
+|---|---:|---:|---:|---:|
+| Gốc | 1,0000 | 164 | 1,0000 | 164 |
+| Cắt từ dấu hai chấm đầu tiên | 0,9970 | 163 | 1,0000 | 164 |
+| Giữ nửa đầu số từ | 1,0000 | 164 | 1,0000 | 164 |
+| Hoán đổi ký tự | 0,9878 | 161 | 0,9909 | 162 |
+
+Thêm containment trên char 3-gram đưa thêm một đích lên hạng 1 trong mỗi phép mô phỏng cắt phụ đề và lỗi gõ. Hai biến thể hòa khi chỉ giữ nửa đầu số từ. Kết quả mô tả độ nhạy với ba phép biến đổi đã định trước; tần suất lỗi khi parse thật chưa được đo ở đây.
+
+### Một đích đứng hạng 2 trong train
+
+Trong pool tay của train, tổng điểm nghịch đảo là 536,5 cho 537 đích. Riêng entry `Font:1999` của Publication `2409.12359` trích bài về bồi tụ lên hố đen **Kerr**. Đích đúng `astro-ph/9810344` đứng sau bài về hố đen **Schwarzschild** (`astro-ph/9804254`). Cả hai ứng viên có cùng bốn mức đặc trưng `(2, 1, −1, −1)` theo thứ tự tiêu đề, tác giả, năm và ID. Các mức rời rạc đã gộp hai tiêu đề gần giống nhau; năm của hai Reference bị thiếu và entry không có ID tường minh. Hai điểm bằng nhau, nên mã `astro-ph/9804254` đứng trước theo quy tắc phá hòa.
+
 ## MRR@5 chính thức
 
 Entry có đích ở hạng r ≤ 5 đóng góp 1/r, ngoài top 5 đóng góp 0. MRR chính chia tổng điểm cho số entry có đích. MRR phụ giữ nguyên tử số và thêm nhãn tay rỗng vào mẫu số. Mỗi tập valid/test gồm một Publication tay và một Publication auto từ mỗi Range.
@@ -64,13 +97,18 @@ Entry có đích ở hạng r ≤ 5 đóng góp 1/r, ngoài top 5 đóng góp 0.
 
 Trên test, 83 nhãn tay rỗng đóng góp 0 vào chỉ số phụ. 140 entry auto rỗng nằm ngoài cả hai mẫu số. Điểm chính đo khả năng đưa một đích đã biết lên đầu danh sách; khả năng phát hiện entry không có đích cần một phép đánh giá khác.
 
+Riêng pool tay, mọi đích đã biết đều đứng đầu. Khi tính cả nhãn tay rỗng, trần MRR@5 chính là tỷ lệ entry có đích: valid 164/232 = 0,7069 và test 143/226 = 0,6327. Bảng `references` chỉ giữ Reference có arXiv ID. Với mỗi nhãn rỗng, tập ứng viên không chứa đích theo phiếu gán, nên ngay cả thứ hạng tối ưu cũng chỉ đóng góp 0. Bảng phía trên tính thêm các đích auto nên có mẫu số lớn hơn.
+
 ## Tái lập
 
-Từ gốc repo ở commit `6d3758a`, hai lệnh dưới chạy cấu hình chính thức vào hai thư mục đầu ra mới. Tùy chọn `--hf` cần cấu hình HF của nhóm và tài khoản có quyền đọc dataset private chứa nhãn và split ở revision đã chốt. Người chấm có thể xem bảng dự đoán qua liên kết công khai bên dưới.
+Từ gốc repo, hai lệnh đầu chạy cấu hình chính thức vào hai thư mục đầu ra mới. Tùy chọn `--hf` cần cấu hình HF của nhóm và tài khoản có quyền đọc dataset private chứa nhãn và split ở revision đã chốt. Người chấm có thể xem bảng dự đoán qua liên kết công khai bên dưới.
 
 ```bash
 python -m scripts.m3_rank --hf --revision e4f0cdc06673067e911b09f17b5f6923caa7deb6 --auto-file m3-group-20261127-150330.csv --model naive-bayes --variant strict-id --out data/m3-valid
 python -m scripts.m3_rank --hf --revision e4f0cdc06673067e911b09f17b5f6923caa7deb6 --auto-file m3-group-20261127-150330.csv --model naive-bayes --variant strict-id --final --out data/m3-final
+python -m scripts.m3_ablation --hf --revision e4f0cdc06673067e911b09f17b5f6923caa7deb6 --auto-file m3-group-20261127-150330.csv --final --out data/m3-poster-e4f0cdc
 ```
 
-Kết quả gồm `metrics.json` và 5 file `tables/<member>/predictions.parquet`, tổng 123.660 dòng. Mỗi dòng ghi khóa entry, partition, ground truth và tối đa năm ứng viên. Bản công khai gộp dự đoán vào một bảng. [Kết quả và so sánh trên PR #89](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/pull/89) · [Bảng predictions công khai, commit 9c18625](https://huggingface.co/datasets/hcmus-arxiv-reference/arxiv_reference_matching_dataset/tree/9c18625ba4d6b10d7025c03ce50bf639c40af248/data/predictions).
+Lệnh thứ ba in các bảng và lưu kết quả vào `metrics.json`, gồm SHA đầy đủ của snapshot HF, tên CSV auto, điểm chính thức trong `official`, số đếm tín hiệu valid, ablation, tập con thiếu ID, lỗi train và mô phỏng tiêu đề. Khi chốt lượt mới, thay cả revision, CSV auto và thư mục đầu ra. Chỉ dùng `--final` sau khi đã chốt mô hình.
+
+Kết quả xếp hạng gồm `metrics.json` và 5 file `tables/<member>/predictions.parquet`, tổng 123.660 dòng. Mỗi dòng ghi khóa entry, partition, ground truth và tối đa năm ứng viên. Bản công khai gộp dự đoán vào một bảng. [Kết quả và so sánh trên PR #89](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/pull/89) · [Bảng predictions công khai, commit 9c18625](https://huggingface.co/datasets/hcmus-arxiv-reference/arxiv_reference_matching_dataset/tree/9c18625ba4d6b10d7025c03ce50bf639c40af248/data/predictions).

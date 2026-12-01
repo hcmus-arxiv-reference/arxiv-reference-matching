@@ -37,7 +37,7 @@ Báo cáo (Jupyter Book):
   tác giả). Cả 5 Range (24/11, commit `c813d20`, có chọn file gốc theo ADR 0005):
   22.833/24.977 Publication parse đủ (91,4%). Interface: [m2-interfaces](docs/m2-interfaces.md).
 - **M3 – Matching:** xem [phân tích đặc trưng, mô hình và MRR@5 chính thức](docs/m3-xep-hang.md) và [quy ước gán nhãn](docs/m3-gan-nhan.md). Việc còn lại, người phụ trách và hạn nằm trong
-  milestone ["Nộp bài 27/11"](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/milestone/2).
+  milestone ["Nộp bài 4/12"](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/milestone/2).
 - Tag đã chốt: `m1-crawl-v1` (Engine M1), `m1-bench-v5` (code benchmark Colab;
   `m1-bench-v1` đến `m1-bench-v4` đã thay thế).
 
@@ -162,7 +162,7 @@ Ba bảng nằm ở `tables/`, log nằm ở `log/versions.jsonl` dưới thư m
 
 - [`CONTEXT.md`](CONTEXT.md): thuật ngữ (Publication, Version, Range, Stage, Engine).
 - [`docs/adr/`](docs/adr/): quyết định kiến trúc đã chốt.
-- Việc còn mở và phân công: GitHub Issues, milestone ["Nộp bài 27/11"](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/milestone/2).
+- Việc còn mở và phân công: GitHub Issues, milestone ["Nộp bài 4/12"](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/milestone/2).
 - Nhánh thành viên (`Hai`, `feat/Minh-crawler`, `feat/nghiem-crawler`) và tag
   `lieu-standalone-final` giữ nguyên làm case study, không merge vào `main`.
 
