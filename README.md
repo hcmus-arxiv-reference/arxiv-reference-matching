@@ -41,6 +41,12 @@ Báo cáo (Jupyter Book):
 - Tag đã chốt: `m1-crawl-v1` (Engine M1), `m1-bench-v5` (code benchmark Colab;
   `m1-bench-v1` đến `m1-bench-v4` đã thay thế).
 
+## Gán nhãn và chia tập (M3)
+
+[Hướng dẫn gán nhãn M3](docs/m3-gan-nhan.md) mô tả cách tạo phiếu, định dạng CSV,
+cách kiểm tra nhãn tay, quy tắc của matcher và cách chia `train`, `valid`, `test`
+theo Publication.
+
 ## Cài đặt và kiểm thử
 
 Cần **Python 3.12 trở lên** (CI kiểm thử trên 3.12 và 3.13). Dependency nằm trong
@@ -171,3 +177,24 @@ Ba bảng nằm ở `tables/`, log nằm ở `log/versions.jsonl` dưới thư m
 
 Các lệnh cũ vẫn dùng được. Chi tiết tương thích:
 [ADR 0003](docs/adr/0003-crawl-library-boundaries.md).
+
+## Xếp hạng Reference và MRR@5 (M3)
+
+Ranker học trên các cặp BibTeX entry–Reference thuộc tập train. Mỗi entry được xếp hạng trong các Reference của chính Publication đó. Lệnh dưới đây dùng revision HF và tên file nhãn tự động do #67 bàn giao. Ba alias của phiếu tay đã có sẵn trong `configs/m3-manual-aliases.json`.
+
+```bash
+python -m scripts.m3_rank --hf --revision <revision> --auto-file <file.csv> --variant strict-id --model naive-bayes --out data/m3-valid
+```
+
+Mỗi Range cần có đúng một Publication tay và một Publication tự động trong từng tập valid và test. Mặc định ranker xuất top-5 cho cả ba tập, còn `metrics.json` chỉ chấm train và valid. Sau khi chốt mô hình trên valid, thêm `--final` và chọn thư mục đầu ra mới để chấm test.
+
+Với mỗi entry, RR bằng nghịch đảo của hạng Reference đúng nếu hạng từ 1 đến 5, và bằng 0 nếu đích vắng trong top-5. Hai chỉ số dùng chung tổng RR.
+
+| Chỉ số | Công thức | Entry trong mẫu số |
+|---|---|---|
+| `mrr_at_5` | ΣRR / `n_with_target` | Nhãn tay hoặc nhãn tự động có đích |
+| `mrr_at_5_with_empty` | ΣRR / `n_with_empty` | Tập trên cộng các nhãn tay có đích rỗng |
+
+`by_pool` ghi riêng kết quả tay và tự động. Nhãn tự động dựa trên tiêu đề và ID, cũng là tín hiệu của ranker, nên khi đánh giá khả năng khớp với nhãn độc lập cần xem riêng phần tay. Entry ngoài phiếu tay và nhãn tự động rỗng đều nằm ngoài hai mẫu số. Lúc train, nhãn tự động rỗng có `confidence=sure` tạo mẫu âm, còn `unsure` được bỏ qua.
+
+Để so đặc trưng trên cùng split, chạy lần lượt các biến thể `baseline` (4 tín hiệu ban đầu), `strict-id` (ID có tiền tố), `title` (thêm containment trên char 3-gram), và `authors` (so theo họ, thêm containment và họ tác giả đầu). Dùng `--model logistic --variant authors` để so Logistic Regression với Naive Bayes trên cùng đặc trưng. Mỗi lần chạy dùng một thư mục `--out` mới.

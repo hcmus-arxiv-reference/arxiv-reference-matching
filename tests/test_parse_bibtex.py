@@ -353,3 +353,37 @@ def test_bibitem_leading_newblock_with_authors_and_title_in_one_block():
     row = result.entries[0]
     assert row["title"] == "Any circulant-like preconditioner is not superlinear"
     assert row["authors"] == ["Stefano Serra-Capizzano", "Eugene Tyrtyshnikov"]
+
+
+# Volume-level DOIs (ACL Anthology, ACM proceedings) are shared by a paper and its
+# proceedings, or by two papers of one volume (5-Range run, 30/11/2026).
+def test_shared_doi_with_unrelated_bib_titles_stays_separate():
+    bib = ("@inproceedings{paper, title={Learning finite state word representations for unsupervised parsing},"
+           " year={2015}, doi={10.18653/v1/w15-43}}\n"
+           "@proceedings{volume, title={Proceedings of the Workshop on Noisy User-generated Text},"
+           " year={2015}, doi={10.18653/v1/w15-43}}")
+    result = merge_bibtex(ARXIV_ID, [_source(1, bib, cites=["paper", "volume"])])
+    assert {e["citation_key"] for e in result.entries} == {"paper", "volume"}
+    assert result.key_map == {"1": {"paper": "paper", "volume": "volume"}}
+    assert [i["code"] for i in result.stats["issues"]] == ["identifier_title_conflict"]
+
+
+def test_shared_doi_with_compatible_titles_still_merges_across_versions():
+    result = merge_bibtex(ARXIV_ID, [
+        _source(1, "@article{old, title={{BERT}: Pre-training of Deep Bidirectional Transformers}, doi={10.18653/v1/N19-1423}}",
+                cites=["old"]),
+        _source(2, "@article{new, title={BERT: pre-training of deep bidirectional transformers for language"
+                   " understanding}, doi={10.18653/v1/N19-1423}}", cites=["new"]),
+    ])
+    assert len(result.entries) == 1
+    assert result.key_map == {"1": {"old": "new"}, "2": {"new": "new"}}
+
+
+def test_shared_identifier_with_a_bibitem_title_still_merges():
+    # A \bibitem title is a heuristic split; the shared identifier is the stronger evidence.
+    v1 = _source(1, items=[r"\bibitem{old} J. Smith and A. Jones, Some Journal 3 (2020), arXiv:2310.12345"],
+                 cites=["old"])
+    v2 = _source(2, "@misc{new, title={A completely different wording of the title}, eprint={2310.12345}}",
+                 cites=["new"])
+    result = merge_bibtex(ARXIV_ID, [v1, v2])
+    assert len(result.entries) == 1
