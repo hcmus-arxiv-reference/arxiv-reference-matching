@@ -101,11 +101,11 @@ Riêng pool tay, mọi đích đã biết đều đứng đầu. Khi tính cả 
 
 ## Tái lập
 
-Từ gốc repo, hai lệnh đầu chạy cấu hình chính thức vào hai thư mục đầu ra mới. Tùy chọn `--hf` cần cấu hình HF của nhóm và tài khoản có quyền đọc dataset private chứa nhãn và split ở revision đã chốt. Người chấm có thể xem bảng dự đoán qua liên kết công khai bên dưới.
+Từ gốc repo, hai lệnh `m3_rank` chạy cấu hình chính thức với snapshot công khai, không cần token HF. Chạy trên bản mã có hỗ trợ `--public` từ [PR #102](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/pull/102). Lệnh `m3_ablation` dùng snapshot đã tạo số liệu poster và cần tài khoản có quyền đọc dataset riêng của nhóm.
 
 ```bash
-python -m scripts.m3_rank --hf --revision 13a0a27886069ea800a971030176fb2637471cca --auto-file m3-group-20261201-213113.csv --model naive-bayes --variant strict-id --out data/m3-valid-13a0a27
-python -m scripts.m3_rank --hf --revision 13a0a27886069ea800a971030176fb2637471cca --auto-file m3-group-20261201-213113.csv --model naive-bayes --variant strict-id --final --out data/m3-final-13a0a27
+python -m scripts.m3_rank --public --revision e95f8ae0bedc932ab1732883f6cb9856ff2e02b2 --auto-file m3-group-20261201-213113.csv --model naive-bayes --variant strict-id --out data/m3-valid-e95f8ae
+python -m scripts.m3_rank --public --revision e95f8ae0bedc932ab1732883f6cb9856ff2e02b2 --auto-file m3-group-20261201-213113.csv --model naive-bayes --variant strict-id --final --out data/m3-final-e95f8ae
 python -m scripts.m3_ablation --hf --revision 13a0a27886069ea800a971030176fb2637471cca --auto-file m3-group-20261201-213113.csv --final --out data/m3-poster-13a0a27
 ```
 
