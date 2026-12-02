@@ -346,7 +346,7 @@ def features(slide, x, y, w, d):
 def evaluation(slide, y, d):
     """Hàng đánh giá: MRR@5 chính (entry tay có đích), hai số phụ, ablation và thống kê nhãn."""
     m3, feat = d["m3"], d["features"]
-    h = 2.35
+    h = 2.7
     box(slide, M, y, CW, h, CARD, name="Đánh giá")
     text(slide, M + 0.3, y + 0.15, 6, 0.45, [[("Đánh giá trên tập test  ", {"bold": True, "size": 22}),
          ("MRR@5, chấm một lần", {"color": MUTED, "size": 15})]], size=22)
@@ -362,11 +362,16 @@ def evaluation(slide, y, d):
         text(slide, cx, y + 0.6, cw - 0.2, 0.85, big, size=size, bold=True, color=color, anchor=MSO_ANCHOR.BOTTOM)
         text(slide, cx, y + 1.47, cw - 0.2, 0.35, label, size=15, color=MUTED)
     abl = next(r for r in feat["rows"] if r["name"] == "Tiêu đề")["ablation"]
-    text(slide, M + 0.3, y + 1.9, CW - 0.6, 0.4, [[
+    text(slide, M + 0.3, y + 1.9, CW - 0.6, 0.75, [[
         (f"{m3['model']}", {"bold": True}),
         (f" · bỏ đặc trưng tiêu đề: {mrr(abl)} (valid) · nhãn: {m3['manual_pubs']} bài tay, "
          f"{so(m3['auto_pubs'])} bài tự động (precision {so(m3['auto_precision'], 0)}%)", {}),
-    ]], size=14, color=INK, spacing=0)
+    ], [
+        # Benchmark ngoài: trên dữ liệu nhóm mọi cấu hình đều 1,000, nên thêm một bộ nhiễu hơn để thấy vai trò từng tín hiệu.
+        (f"Benchmark ngoài {m3['ext_name']}", {"bold": True}),
+        (f" (cùng mô hình, {m3['ext_n']} truy vấn test): đầy đủ {mrr(m3['ext_full'])} · chỉ tiêu đề "
+         f"{mrr(m3['ext_title_only'])} · bỏ tiêu đề {mrr(m3['ext_without_title'])}", {}),
+    ]], size=14, color=INK, spacing=2)
     return h
 
 

@@ -17,7 +17,7 @@
     "dataset": "https://huggingface.co/datasets/hcmus-arxiv-reference/arxiv_reference_matching_dataset"
   },
   "m1": {
-    "_nguon": "Book m1/ket-qua và m1/hieu-nang (snapshot 20–26/11, benchmark Colab m1-bench-v4/v5); references_rows = số dòng bảng references của dataset nhóm v5 (HF commit 9c18625, data/hf-build-v5.json)",
+    "_nguon": "Book m1/ket-qua và m1/hieu-nang (snapshot 20–26/11, benchmark Colab m1-bench-v4/v5); references_rows = số dòng bảng references của dataset nhóm public (HF commit e95f8ae, không đổi từ 9c18625)",
     "assigned": 25000,
     "complete": 24948,
     "versions": 40955,
@@ -39,7 +39,7 @@
     "new_range_hours": 12.07
   },
   "m2": {
-    "_nguon": "Lượt M2 v5 30/11 (commit 2ff0e3d, sau #98, #100, #101; 5 Range, metrics.json của 5 Range cộng lại; ba Range 2508.02872, 2412.08848, 2410.08025 lấy lượt chạy lại khi máy rảnh, bảng giống từng byte lượt đầu). Tổng elements/bibtex sau khử trùng lặp của metrics bằng số dòng dataset (đã kiểm ở v4: 9.778.954 và 1.081.003 = data/hf-build-v6.json). Bảng v5 ở dataset private 437bf2b; dataset public chưa dựng lại. versions_parsed_before là lượt v2 (34.933) trước các bản sửa theo traceback. minutes = tổng elapsed_seconds (71,8 phút, như Book m2/tich-hop), 6 worker/Range (không hiện trên poster).",
+    "_nguon": "Lượt M2 v5 30/11 (commit 2ff0e3d, sau #98, #100, #101; 5 Range, metrics.json của 5 Range cộng lại; ba Range 2508.02872, 2412.08848, 2410.08025 lấy lượt chạy lại khi máy rảnh, bảng giống từng byte lượt đầu). Tổng elements/bibtex sau khử trùng lặp của metrics bằng số dòng dataset (đã kiểm ở v4: 9.778.954 và 1.081.003 = data/hf-build-v6.json). Bảng v5 ở dataset private 437bf2b và dataset public bce59c0a/e95f8ae (elements 9.858.898, bibtex 1.086.391 = data/hf-build-v7.json). versions_parsed_before là lượt v2 (34.933) trước các bản sửa theo traceback. minutes = tổng elapsed_seconds (71,8 phút, như Book m2/tich-hop), 6 worker/Range (không hiện trên poster).",
     "run_note": "5 Range, commit 2ff0e3d (sau #100, #101)",
     "versions_parsed": 36548,
     "versions_with_tex": 38285,
@@ -53,16 +53,16 @@
     "failed": 1737
   },
   "m3": {
-    "_nguon": "labels/ trên HF nhóm (revision e4f0cdc, split cân Range của #92), matcher #80 (precision/recall theo #92 trên nhãn tay train), ranker #89 (merge 6318c23, Naive Bayes strict-id, chấm test một lần bằng --final; đã chạy lại và khớp).",
+    "_nguon": "Lượt chạy lại sau #87 và #99: labels/ trên dataset public e95f8ae (= private 13a0a27), file auto m3-group-20261201-213113.csv (matcher main 2ff0e3d trên M2 v5; precision/recall trên 766 entry nhãn tay train), ranker Naive Bayes strict-id chấm test một lần bằng --final (predictions private 2f2ad5e, 123.812 dòng; docs/m3/13a0a27/metrics.json của PR #94). Đã chạy lại --public --final không token: khớp.",
     "manual_pubs": 25,
-    "manual_entries": 1194,
-    "manual_pairs": 845,
-    "manual_empty": 349,
+    "manual_entries": 1224,
+    "manual_pairs": 880,
+    "manual_empty": 344,
     "auto_pubs": 2496,
-    "auto_rows": 122459,
+    "auto_rows": 122579,
     "auto_precision": 100.0,
-    "auto_recall": 98.51,
-    "auto_eval_entries": 734,
+    "auto_recall": 98.43,
+    "auto_eval_entries": 766,
     "splits": [
       {"partition": "train", "manual": 15, "auto": 2486},
       {"partition": "valid", "manual": 5, "auto": 5},
@@ -77,14 +77,20 @@
     "mrr_test_n": "227/227",
     "mrr_test_with_empty": 0.7323,
     "mrr_test_with_empty_n": "227/310",
-    "_nguon_tay": "metrics.json lượt chính thức (by_pool.manual, 30/11) và docs/m3-xep-hang.md (#94): test 143/143 đích gán tay ở hạng 1; tính cả nhãn tay rỗng 143/226 = 0,6327.",
+    "_nguon_tay": "docs/m3/13a0a27/metrics.json (#94, official.test.by_pool.manual): test 143/143 đích gán tay ở hạng 1; tính cả nhãn tay rỗng 143/226 = 0,6327.",
     "mrr_test_manual": 1.0,
     "mrr_test_manual_n": "143/143",
     "mrr_test_manual_with_empty": 0.6327,
     "mrr_test_manual_with_empty_n": "143/226",
-    "_nguon_kho": "Entry tay có đích và không có arXiv ID tường minh, test, Naive Bayes strict-id: docs/m3-xep-hang.md của PR #94 (chưa merge, đọc 30/11).",
+    "_nguon_kho": "Entry tay có đích và không có arXiv ID tường minh, test, Naive Bayes strict-id: docs/m3/13a0a27/metrics.json (#94, no_id.strict-id.test).",
     "mrr_no_id": 1.0,
-    "mrr_no_id_n": "116/116 entry có đích"
+    "mrr_no_id_n": "116/116 entry có đích",
+    "_nguon_ngoai": "Benchmark ngoài DBLP-Scholar (ĐH Leipzig, CC BY 4.0; Köpcke, Thor, Rahm, VLDB 2010): scripts/m3_external_benchmark.py (#103, main e96c075), seed 20261120, K = 40, test 484 truy vấn có đích (mrr_all_with_match; 1 truy vấn không lọt bước lọc ứng viên tính RR = 0). Chạy lại 02/12: khớp.",
+    "ext_name": "DBLP-Scholar",
+    "ext_n": 484,
+    "ext_full": 0.988,
+    "ext_title_only": 0.969,
+    "ext_without_title": 0.926
   },
   "labels": {
     "_nguon": "Bản mô tả định dạng nhãn của người phụ trách nhãn (30/11), docs/m3-gan-nhan.md mục 5 và 8, quy ước train/MRR ở docs/m3-xep-hang.md (#94). Hai dòng ví dụ lấy từ hướng dẫn gán nhãn.",
@@ -93,22 +99,22 @@
     "notes": ["Một dòng là một BibTeX entry; đích chọn trong Reference của chính bài.", "Đích trống: nhãn tay = không có Reference phù hợp; nhãn tự động sure = mẫu âm, unsure bị bỏ. Entry rỗng không vào MRR chính."]
   },
   "features": {
-    "_nguon_ablation": "ablation = MRR@5 trên entry tay có đích của valid (164) khi bỏ riêng đặc trưng đó; cấu hình đầy đủ 1,000. Nguồn: docs/m3-xep-hang.md của PR #94 (chưa merge, đọc 30/11), mục 'Bỏ từng đặc trưng'.",
-    "_nguon": "features() của scripts/m3_rank.py (#89) trên 15 bài gán tay thuộc train, bảng bibtex/references sau #90; 730 entry, 31.725 cặp, 535 cặp đúng",
-    "pairs": 31725,
-    "positives": 535,
+    "_nguon_ablation": "ablation = MRR@5 trên entry tay có đích của valid (164) khi bỏ riêng đặc trưng đó; cấu hình đầy đủ 1,000. Nguồn: docs/m3/13a0a27/metrics.json (#94), ablation.without-*.valid.",
+    "_nguon": "load_inputs/training_pairs/features của scripts/m3_rank.py (#94, strict-id) trên 15 bài gán tay thuộc train, dataset public e95f8ae (M2 v5, nhãn sau #87, #99); 766 entry, 35.148 cặp, 573 cặp đúng. Tính lại 02/12.",
+    "pairs": 35148,
+    "positives": 573,
     "rows": [
-      {"name": "Tiêu đề", "calc": "Jaccard từ của tiêu đề, 5 mức", "why": "Trùng hoàn toàn: 515/515 cặp đúng", "ablation": 0.9878},
-      {"name": "Tác giả", "calc": "Jaccard tên tác giả, 5 mức", "why": "Mức ≥ 4: 105/109 cặp đúng; mức 0: 16/30.610", "ablation": 1.0},
-      {"name": "Năm", "calc": "|năm entry − năm S2|: 0, 1, ≥ 2", "why": "Lệch 0 năm: 11,9% đúng; ≥ 2 năm: 0,25%", "ablation": 1.0},
-      {"name": "arXiv ID", "calc": "Entry ghi arXiv ID của ứng viên", "why": "Trùng ID: 99/99 cặp đúng", "ablation": 1.0}
+      {"name": "Tiêu đề", "calc": "Jaccard từ của tiêu đề, 5 mức", "why": "Trùng hoàn toàn: 554/554 cặp đúng", "ablation": 0.9878},
+      {"name": "Tác giả", "calc": "Jaccard tên tác giả, 5 mức", "why": "Mức ≥ 4: 118/122 cặp đúng; mức 0: 17/34.072", "ablation": 1.0},
+      {"name": "Năm", "calc": "|năm entry − năm S2|: 0, 1, ≥ 2", "why": "Lệch 0 năm: 9,9% đúng; ≥ 2 năm: 0,20%", "ablation": 1.0},
+      {"name": "arXiv ID", "calc": "Entry ghi arXiv ID của ứng viên", "why": "Trùng ID: 103/103 cặp đúng", "ablation": 1.0}
     ],
-    "title_buckets": {"labels": ["0", "1", "2", "3", "4", "5"], "rate": [0.0000, 0.0000, 0.0161, 0.4000, 0.7500, 1.0000]},
-    "author_buckets": {"labels": ["0", "1", "2", "3", "4", "5"], "rate": [0.0005, 0.1553, 0.6642, 0.8333, 0.9787, 0.9516]}
+    "title_buckets": {"labels": ["0", "1", "2", "3", "4", "5"], "rate": [0.0000, 0.0000, 0.0120, 0.3000, 1.0000, 1.0000]},
+    "author_buckets": {"labels": ["0", "1", "2", "3", "4", "5"], "rate": [0.0005, 0.1776, 0.6918, 0.8490, 0.9828, 0.9531]}
   },
   "takeaway": "Sửa dữ liệu ở cả 3 giai đoạn, nên 4 đặc trưng đơn giản đủ xếp đúng mọi entry gán tay trên tập test",
   "strip": {
-    "_nguon": "papers, references: dataset nhóm (data/hf-build-v6.json). elements, hierarchy, bibtex: M2 v5 (data/parse-v5/*/metrics.json cộng 5 Range: elements_after_dedup, hierarchy_edges, bibtex_entries_after_dedup); dataset public sẽ dựng lại từ bảng này. predictions: số dòng đổi sau lượt chạy lại M3 nên chỉ ghi top-5.",
+    "_nguon": "Số dòng 5 bảng của dataset nhóm public (bce59c0a, giữ nguyên ở e95f8ae; data/hf-build-v7.json, errors []): papers, references từ M1; elements, hierarchy, bibtex là M2 v5. predictions có 123.812 dòng (top-5).",
     "papers": 24977,
     "references": 482947,
     "elements": 9858898,
@@ -116,7 +122,7 @@
     "bibtex": 1086391
   },
   "example": {
-    "_nguon": "Entry tay có đích thuộc test (bài 2409.12969, Range nghiem), bảng bibtex/references của dataset nhóm v6 và labels HF 3ac1534. Điểm tính bằng scripts/m3_rank.py (main 2ff0e3d, strict-id, Naive Bayes, --final), chạy lại cho đúng 143/143 như metrics chính thức. Đây là entry duy nhất trong 143 entry vừa không ghi arXiv ID vừa có tiêu đề không trùng hoàn toàn. [[…]] đánh dấu chữ khác nhau giữa hai bên.",
+    "_nguon": "Entry tay có đích thuộc test (bài 2409.12969, Range nghiem), bảng bibtex/references và labels của dataset nhóm public e95f8ae. Điểm tính lại 02/12 bằng fit/features của scripts/m3_rank.py (#94, strict-id, Naive Bayes học trên train sau #87); hạng 2 hòa điểm giữa hai ứng viên, ghi ứng viên đứng trước theo thứ tự xếp hạng (2406.09246). Đây là entry duy nhất trong 143 entry vừa không ghi arXiv ID vừa có tiêu đề không trùng hoàn toàn. [[…]] đánh dấu chữ khác nhau giữa hai bên.",
     "arxiv_id": "2409.12969",
     "entry": {
       "key": "yuan2023revisiting",
@@ -133,9 +139,9 @@
     },
     "features": [["Tiêu đề", "mức 4/5"], ["Tác giả", "mức 4/5"], ["Năm", "thiếu"], ["arXiv ID", "thiếu"]],
     "candidates": 24,
-    "score": 12.15,
-    "runner_up_score": -9.98,
-    "runner_up_title": "Winoground: Probing Vision and Language Models for Visio-Linguistic Compositionality"
+    "score": 12.17,
+    "runner_up_score": -10.0,
+    "runner_up_title": "OpenVLA: An Open-Source Vision-Language-Action Model"
   },
   "highlights": {
     "_nguon": "Chọn với Bảo 01/12 theo thông điệp 'dữ liệu sạch → ghép đúng': mỗi milestone một mục. Mỗi mục ghi nguồn ở khóa src.",
