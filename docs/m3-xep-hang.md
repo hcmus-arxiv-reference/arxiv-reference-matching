@@ -99,6 +99,36 @@ Trên test, 83 nhãn tay rỗng đóng góp 0 vào chỉ số phụ. 140 entry a
 
 Riêng pool tay, mọi đích đã biết đều đứng đầu. Khi tính cả nhãn tay rỗng, trần MRR@5 chính là tỷ lệ entry có đích: valid 164/232 = 0,7069 và test 143/226 = 0,6327. Bảng `references` chỉ giữ Reference có arXiv ID. Với mỗi nhãn rỗng, tập ứng viên không chứa đích theo phiếu gán, nên ngay cả thứ hạng tối ưu cũng chỉ đóng góp 0. Bảng phía trên tính thêm các đích auto nên có mẫu số lớn hơn.
 
+## Benchmark ngoài (DBLP-Scholar)
+
+Trên dữ liệu của nhóm, các cấu hình đầy đủ đều đạt MRR@5 = 1,0000 nên khó quan sát đóng góp riêng lẻ của từng tín hiệu. Để bổ sung cho phần phân tích đặc trưng, nhóm chạy lại nguyên bộ đặc trưng và mô hình trong `scripts/m3_rank.py` trên benchmark công khai **DBLP-Scholar** (nhóm CSDL Đại học Leipzig, giấy phép **CC BY 4.0**, trích dẫn Köpcke, Thor, Rahm, *Evaluation of entity resolution approaches on real-world match problems*, VLDB 2010; nguồn: <https://dbs.uni-leipzig.de/research/projects/benchmark-datasets-for-entity-resolution>). Đây là phân tích bổ sung, không thay thế MRR@5 chính thức trên tập test của nhóm.
+
+**Khung bài toán.** Bộ dữ liệu gồm 2.616 bản ghi DBLP, 64.263 bản ghi Scholar và 5.347 cặp khớp chuẩn (2.408 bản ghi DBLP có ít nhất một đích). Mỗi bản ghi DBLP đóng vai trò một BibTeX entry; tập ứng viên là top `K = 40` bản ghi Scholar chia sẻ nhiều token tiêu đề nhất sau khi bỏ token xuất hiện ở trên 2% bản ghi Scholar (độ phủ blocking đạt 99,83%, trung bình 39,8 ứng viên/entry). Các bản ghi DBLP được chia tất định theo seed `20261120` theo tỷ lệ 60/20/20 (train/valid/test), cho 481 truy vấn valid có đích và 484 truy vấn test có đích (483 được phủ bởi blocking). Khi ablation, tín hiệu bị bỏ được đặt cố định về `-1` ở mọi ứng viên.
+
+| Cấu hình | MRR@5 valid (`n = 481`) | **MRR@5 test toàn bộ (`n = 484`)** | MRR@5 test phủ (`n = 483`) |
+|---|---:|---:|---:|
+| Đầy đủ (`strict-id`, Naive Bayes) | 0,988 | 0,988 | 0,990 |
+| `title` (+ containment char 3-gram) | 0,993 | 0,990 | 0,992 |
+| `authors` (+ họ, tác giả đầu, Naive Bayes) | 0,988 | 0,988 | 0,990 |
+| `authors`, Logistic Regression | 0,990 | 0,986 | 0,988 |
+| Chỉ tiêu đề | 0,971 | 0,969 | 0,971 |
+| Chỉ containment char 3-gram | 0,948 | 0,945 | 0,947 |
+| Chỉ tác giả | 0,831 | 0,847 | 0,848 |
+| Chỉ năm | 0,572 | 0,571 | 0,572 |
+| Bỏ tiêu đề | 0,922 | 0,926 | 0,928 |
+| Bỏ tác giả | 0,979 | 0,984 | 0,986 |
+| Bỏ năm | 0,984 | 0,983 | 0,985 |
+
+Cột test chính tính cả truy vấn có đích nằm ngoài top 40. Truy vấn này đóng góp 0. Cột test phủ chỉ tính 483 truy vấn có ít nhất một đích trong tập ứng viên.
+
+**Giới hạn.** (1) Tập ứng viên đã được lọc theo token tiêu đề, nên các dòng *chỉ tác giả* và *chỉ năm* chỉ đo khả năng phân biệt trong nhóm ứng viên vốn đã giống tiêu đề chứ không phải trên toàn kho 64.263 bản ghi. (2) Chênh lệch giữa các cấu hình đầy đủ hàng đầu tương đương khoảng 1/484 truy vấn và không có ý nghĩa thống kê.
+
+**Tái lập.** Chạy từ gốc repo (tự tải tệp zip, kiểm SHA-256, giải nén vào `data/external/dblp-scholar/` và xuất `results.json`):
+
+```bash
+python -m scripts.m3_external_benchmark --out data/external/m3-dblp-scholar-out
+```
+
 ## Tái lập
 
 Từ gốc repo, hai lệnh `m3_rank` chạy cấu hình chính thức với snapshot công khai, không cần token HF. Chạy trên bản mã có hỗ trợ `--public` từ [PR #102](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/pull/102). Lệnh `m3_ablation` dùng snapshot đã tạo số liệu poster và cần tài khoản có quyền đọc dataset riêng của nhóm.
@@ -111,4 +141,4 @@ python -m scripts.m3_ablation --hf --revision 13a0a27886069ea800a971030176fb2637
 
 Lệnh thứ ba in các bảng và lưu kết quả vào `metrics.json`, gồm SHA đầy đủ của snapshot HF, tên CSV auto, điểm chính thức trong `official`, số đếm tín hiệu valid, ablation, tập con thiếu ID, lỗi train và mô phỏng tiêu đề. Khi chốt lượt mới, thay cả revision, CSV auto và thư mục đầu ra. Chỉ dùng `--final` sau khi đã chốt mô hình.
 
-Kết quả xếp hạng gồm `metrics.json` và 5 file `tables/<member>/predictions.parquet`, tổng 123.812 dòng. Mỗi dòng ghi khóa entry, partition, ground truth và tối đa năm ứng viên. SHA của 5 file được bàn giao trong #87. Bản công khai ở commit `9c18625` gộp dự đoán của lượt #89 vào một bảng. [Bàn giao lượt #87](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/issues/87#issuecomment-7316578258) · [Bảng predictions công khai của lượt #89](https://huggingface.co/datasets/hcmus-arxiv-reference/arxiv_reference_matching_dataset/tree/9c18625ba4d6b10d7025c03ce50bf639c40af248/data/predictions).
+Kết quả xếp hạng gồm `metrics.json` và 5 file `tables/<member>/predictions.parquet`, tổng 123.812 dòng. Mỗi dòng ghi khóa entry, partition, ground truth và tối đa năm ứng viên. SHA của 5 file được bàn giao trong #87. [Bàn giao lượt #87](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/issues/87#issuecomment-7316578258) · [Bảng predictions công khai của lượt #87 (123.812 dòng)](https://huggingface.co/datasets/hcmus-arxiv-reference/arxiv_reference_matching_dataset/tree/e95f8ae0bedc932ab1732883f6cb9856ff2e02b2/data/predictions).
