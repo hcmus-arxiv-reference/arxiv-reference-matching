@@ -23,11 +23,11 @@ Trong Naive Bayes, Jaccard được mã hóa bằng phần nguyên của 5 × Ja
 
 Tách theo Publication. Trong train, ghép từng entry với từng Reference của cùng bài. Cặp trùng đích là mẫu dương. Nhãn auto rỗng nhưng chắc chắn tạo mẫu âm, nhãn auto chưa chắc và entry ngoài phiếu tay được bỏ qua. Naive Bayes cộng log tỉ số xác suất của từng mức đặc trưng giữa hai lớp, với làm trơn cộng một. Sắp điểm giảm dần, nếu hòa thì sắp theo mã Reference, lấy tối đa 5 ứng viên.
 
-Trong lượt chọn mô hình ở [PR #89](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/pull/89), bốn biến thể Naive Bayes (baseline, strict-id, thêm char 3-gram tiêu đề, thêm họ tác giả) và Logistic Regression với biến thể `authors` đều đạt MRR@5 1,0000 trên valid, kể cả riêng nhóm nhãn tay. Logistic Regression nhận trực tiếp các mức nguyên, nên mức thiếu (−1) được đặt dưới mức 0 trên cùng thang số. Nhóm chọn Naive Bayes `strict-id` theo thứ tự ưu tiên khi hòa. Regex có tiền tố hạn chế nhận nhầm chuỗi số trong DOI hoặc số trang. Trên snapshot sau #87, chạy lại valid với cấu hình đã chọn rồi mới chấm test. Phần đặc trưng ngữ cảnh từ hierarchy được theo dõi riêng tại [issue #69](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/issues/69).
+Trong lượt chọn mô hình ở [PR #89](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/pull/89), bốn biến thể Naive Bayes (baseline, strict-id, thêm char 3-gram tiêu đề, thêm họ tác giả) và Logistic Regression với biến thể `authors` đều đạt MRR@5 1,0000 trên valid, kể cả riêng nhóm nhãn tay. Logistic Regression nhận trực tiếp các mức nguyên, nên mức thiếu (−1) được đặt dưới mức 0 trên cùng thang số. Nhóm chọn Naive Bayes `strict-id` theo thứ tự ưu tiên khi hòa. Regex có tiền tố hạn chế nhận nhầm chuỗi số trong DOI hoặc số trang. Trên snapshot sau #87, chạy lại valid với cấu hình đã chọn rồi mới chấm test. Đặc trưng ngữ cảnh lấy từ bảng `hierarchy` (vị trí trích dẫn trong cây tài liệu) không được làm trong đồ án; [issue #69](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/issues/69) đã đóng. Đây là một hạn chế: ranker chỉ dùng các trường của BibTeX entry và Reference.
 
 ### Bỏ từng đặc trưng trên các entry gán tay có đích
 
-Phép đo dùng `scripts/m3_ablation.py` tại commit `9622aab` của PR #94. Từ Naive Bayes `strict-id` đã học trên train, cho đặc trưng bị bỏ cùng một giá trị ở mọi ứng viên rồi xếp hạng lại toàn bộ Reference trong từng Publication. Vì điểm là tổng các trọng số, phần đóng góp cố định đó triệt tiêu khi so hai ứng viên. Với Naive Bayes, likelihood được đếm riêng theo từng đặc trưng, nên thứ hạng tương đương huấn luyện lại sau khi bỏ đặc trưng. Logistic Regression học đồng thời các hệ số nên lập luận này chỉ áp dụng cho bảng Naive Bayes. Hàng “Chỉ tiêu đề” chỉ giữ Jaccard trên tập từ. Test được phân tích sau khi chốt cấu hình.
+Phép đo dùng `scripts/m3_ablation.py` (lệnh ở mục Tái lập). Từ Naive Bayes `strict-id` đã học trên train, cho đặc trưng bị bỏ cùng một giá trị ở mọi ứng viên rồi xếp hạng lại toàn bộ Reference trong từng Publication. Vì điểm là tổng các trọng số, phần đóng góp cố định đó triệt tiêu khi so hai ứng viên. Với Naive Bayes, likelihood được đếm riêng theo từng đặc trưng, nên thứ hạng tương đương huấn luyện lại sau khi bỏ đặc trưng. Logistic Regression học đồng thời các hệ số nên lập luận này chỉ áp dụng cho bảng Naive Bayes. Hàng “Chỉ tiêu đề” chỉ giữ Jaccard trên tập từ. Test được phân tích sau khi chốt cấu hình.
 
 | Tín hiệu dùng để xếp hạng | MRR@5 valid | Hạng 1 / 164 | MRR@5 test | Hạng 1 / 143 |
 |---|---:|---:|---:|---:|
@@ -95,7 +95,16 @@ Entry có đích ở hạng r ≤ 5 đóng góp 1/r, ngoài top 5 đóng góp 0.
 | Valid | 435 | 164/164 | 88/88 | 252/252 = 1,0000 | 252/320 = 0,7875 |
 | Test | 450 | 143/143 | 84/84 | 227/227 = 1,0000 | 227/310 = 0,7323 |
 
-Trên test, 83 nhãn tay rỗng đóng góp 0 vào chỉ số phụ. 140 entry auto rỗng nằm ngoài cả hai mẫu số. Điểm chính đo khả năng đưa một đích đã biết lên đầu danh sách; khả năng phát hiện entry không có đích cần một phép đánh giá khác.
+Trên test, 83 nhãn tay rỗng đóng góp 0 vào chỉ số phụ. Đối chiếu từng entry rỗng với danh sách Reference của bài nguồn ([#97](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/issues/97), CSV phân loại đính kèm ở đó):
+
+| Lý do không có đích | Entry | Tỷ lệ |
+|---|---:|---:|
+| Công trình nghiên cứu không có trong danh sách Reference của bài | 60 | 72,3% |
+| Có ghi arXiv ID trong entry nhưng ID đó không có trong danh sách Reference | 10 | 12,0% |
+| Sách hoặc tài liệu khác (không có arXiv ID) | 12 | 14,5% |
+| Chưa đủ bằng chứng | 1 | 1,2% |
+
+Như vậy 70/83 entry rỗng (84,3%) trích một công trình nghiên cứu mà Semantic Scholar không trả về cho bài đó, kể cả 10 trường hợp đã ghi rõ arXiv ID. Ví dụ, entry `openai2024gpt4technicalreport` ghi `2303.08774` nhưng mã này không nằm trong 24 Reference của bài `2409.12969`. 140 entry auto rỗng nằm ngoài cả hai mẫu số. Điểm chính đo khả năng đưa một đích đã biết lên đầu danh sách; khả năng phát hiện entry không có đích cần một phép đánh giá khác.
 
 Riêng pool tay, mọi đích đã biết đều đứng đầu. Khi tính cả nhãn tay rỗng, trần MRR@5 chính là tỷ lệ entry có đích: valid 164/232 = 0,7069 và test 143/226 = 0,6327. Bảng `references` chỉ giữ Reference có arXiv ID. Với mỗi nhãn rỗng, tập ứng viên không chứa đích theo phiếu gán, nên ngay cả thứ hạng tối ưu cũng chỉ đóng góp 0. Bảng phía trên tính thêm các đích auto nên có mẫu số lớn hơn.
 
