@@ -3,7 +3,7 @@
 python -m scripts.m3_rank --source data/m3-input --out data/m3-ranked
 Source layout: tables/<member>/{bibtex,references}.parquet, labels/splits.csv,
 labels/manual/*.csv and labels/auto/*.csv (one active run per Publication).
-Use --hf instead of --source to download a single revision of those files.
+Use --public to download the public dataset anonymously or --hf for the labelling workspace.
 Outputs are local until reviewed. No network writes are performed.
 """
 import argparse
@@ -20,9 +20,11 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from scripts.m3_auto_match import ID_PATTERN, normalize, surnames
+from src.common.config import load_ranges
 from src.common.schema import from_records, write_table
 
 
@@ -37,6 +39,7 @@ def tokens(value):
 
 
 DEFAULT_ALIASES = Path(__file__).resolve().parents[1] / "configs/m3-manual-aliases.json"
+PUBLIC_REPO = "hcmus-arxiv-reference/arxiv_reference_matching_dataset"
 VARIANTS = ("baseline", "strict-id", "title", "authors")
 LEGACY_ID = re.compile(r"(?<!\w)(?:\d{4}\.\d{4,5}|[a-zA-Z.-]+/\d{7})(?:v\d+)?(?!\d)")
 
@@ -303,14 +306,57 @@ def run(source, output, *, group_size=None, auto_file=None, key_maps=None, final
     return dict(metrics)
 
 
+def prepare_public_tables(source):
+    """Restore the per-Range inputs from the merged public Parquet shards."""
+    selected = {row["arxiv_id"] for row in read_csv(source / "labels/splits.csv")}
+    by_member = {
+        member: sorted(pid for pid in selected if pid in config.range)
+        for member, config in load_ranges().items()
+    }
+    for table in ("bibtex", "references"):
+        rows = pq.read_table(source / "data" / table, filters=[("arxiv_id", "in", sorted(selected))])
+        for member, ids in by_member.items():
+            if ids:
+                subset = rows.filter(pc.field("arxiv_id").isin(ids))
+                write_table(subset, table, source / "tables" / member / f"{table}.parquet")
+
+
+def download_public(source, revision, auto_file):
+    """Download only the Parquet tables and label files used by the ranker."""
+    from huggingface_hub import HfApi, snapshot_download
+
+    info = HfApi(token=False).dataset_info(PUBLIC_REPO, revision=revision)
+    names = {file.rfilename for file in info.siblings}
+    required = {"labels/splits.csv"} | {
+        f"labels/manual/{member}.csv" for member in load_ranges()
+    }
+    if auto_file:
+        required.add(f"labels/auto/{auto_file}")
+    missing = required - names
+    if missing:
+        raise ValueError(f"Public revision {info.sha} is missing {', '.join(sorted(missing))}")
+    auto_paths = sorted(name for name in names if Path(name).parent.as_posix() == "labels/auto"
+                        and name.endswith(".csv"))
+    if not auto_file:
+        if len(auto_paths) != 1:
+            raise ValueError(f"Public revision {info.sha} has {len(auto_paths)} auto CSVs. "
+                             "Choose the active CSV with --auto-file.")
+        required.add(auto_paths[0])
+    snapshot_download(PUBLIC_REPO, repo_type="dataset", revision=info.sha, token=False,
+                      local_dir=source, allow_patterns=[
+                          *sorted(required), "data/bibtex/*.parquet", "data/references/*.parquet"])
+    return info.sha
+
+
 def main(runner=run):
     parser = argparse.ArgumentParser(description=__doc__)
     inputs = parser.add_mutually_exclusive_group(required=True)
     inputs.add_argument("--source", type=Path)
     inputs.add_argument("--hf", action="store_true")
+    inputs.add_argument("--public", action="store_true", help="Download the public group dataset anonymously")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--auto-file", help="Active CSV filename under labels/auto/")
-    parser.add_argument("--revision", help="HF dataset revision to evaluate with --hf")
+    parser.add_argument("--revision", help="HF dataset revision to evaluate with --hf or --public")
     parser.add_argument("--key-maps", type=Path, help="JSON mapping Publication to sheet-Version M2 citation aliases")
     parser.add_argument("--final", action="store_true", help="Include held-out test metrics")
     if runner is run:
@@ -320,12 +366,22 @@ def main(runner=run):
     key_maps = json.loads(args.key_maps.read_text(encoding="utf-8")) if args.key_maps else None
     if args.auto_file and (Path(args.auto_file).name != args.auto_file or not args.auto_file.endswith(".csv")):
         parser.error("--auto-file must name one CSV under labels/auto/")
-    if args.revision and not args.hf:
-        parser.error("--revision requires --hf")
+    if args.revision and not (args.hf or args.public):
+        parser.error("--revision requires --hf or --public")
     options = dict(group_size=5, auto_file=args.auto_file, key_maps=key_maps,
                    final=args.final)
     if runner is run:
         options.update(variant=args.variant, model=args.model)
+    if args.public:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            revision = download_public(source, args.revision, args.auto_file)
+            prepare_public_tables(source)
+            print("Dataset revision:", revision)
+            if runner is not run:
+                options["revision"] = revision
+            print(json.dumps(runner(source, args.out, **options), indent=2))
+        return
     if args.hf:
         os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")
         from huggingface_hub import HfApi, hf_hub_download

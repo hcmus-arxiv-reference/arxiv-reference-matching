@@ -73,3 +73,13 @@ def test_member_dataset_keeps_only_that_range(tmp_path: Path) -> None:
     assert papers["arxiv_id"].to_pylist() == ["2409.18594"]
     card = (tmp_path / "out/README.md").read_text(encoding="utf-8")
     assert "2409.18594–2410.03024" in card and b.GROUP_DATASET in card and "- n<1K" in card
+    assert "## Nhãn M3" not in card
+
+
+def test_group_card_documents_labels_outside_the_six_viewer_configs() -> None:
+    card = b.dataset_card(dict.fromkeys(b.TABLES, 1))
+    front_matter, body = card.removeprefix("---\n").split("\n---\n", 1)
+    assert [line.removeprefix("- config_name: ") for line in front_matter.splitlines()
+            if line.startswith("- config_name: ")] == list(b.TABLES)
+    assert "labels/splits.csv" in body and "labels/work/" not in body
+    assert "arxiv_id,citation_key,ref_arxiv_id,confidence,labeler,note" in body

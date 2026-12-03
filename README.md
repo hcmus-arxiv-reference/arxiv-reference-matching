@@ -180,11 +180,13 @@ Các lệnh cũ vẫn dùng được. Chi tiết tương thích:
 
 ## Xếp hạng Reference và MRR@5 (M3)
 
-Ranker học trên các cặp BibTeX entry–Reference thuộc tập train. Mỗi entry được xếp hạng trong các Reference của chính Publication đó. Lệnh dưới đây dùng revision HF và tên file nhãn tự động do #67 bàn giao. Ba alias của phiếu tay đã có sẵn trong `configs/m3-manual-aliases.json`.
+Ranker học trên các cặp BibTeX entry–Reference thuộc tập train. Mỗi entry được xếp hạng trong các Reference của chính Publication đó. Dùng revision của dataset **public** chứa cả nhãn và sáu bảng. Lệnh sau tải dữ liệu không cần HF token và chấm cả tập test. Ba alias của phiếu tay đã có sẵn trong `configs/m3-manual-aliases.json`.
 
 ```bash
-python -m scripts.m3_rank --hf --revision <revision> --auto-file <file.csv> --variant strict-id --model naive-bayes --out data/m3-valid
+python -m scripts.m3_rank --public --final --out data/m3-public-final
 ```
+
+Lệnh in mã revision đã dùng. Để tái lập đúng lần chạy đó, thêm `--revision SHA_PUBLIC` với mã vừa in và chọn thư mục đầu ra mới. Nếu revision chứa nhiều CSV trong `labels/auto/`, thêm `--auto-file TEN_FILE.csv` để chọn đúng lần chạy matcher.
 
 Mỗi Range cần có đúng một Publication tay và một Publication tự động trong từng tập valid và test. Mặc định ranker xuất top-5 cho cả ba tập, còn `metrics.json` chỉ chấm train và valid. Sau khi chốt mô hình trên valid, thêm `--final` và chọn thư mục đầu ra mới để chấm test.
 

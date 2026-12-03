@@ -159,3 +159,80 @@ def test_ablation_on_manual_fixture(tmp_path, manual_data):
     assert report["official"]["test"]["mrr_at_5_with_empty"] == 0.5
     assert report["train_errors"] == []
     assert report["simulation"]["first-half"]["title"]["targets"] == 2
+
+
+def test_public_shards_restore_selected_publications_by_range(tmp_path):
+    from scripts.m3_rank import prepare_public_tables
+
+    selected = ["2410.12478", "2409.19635", "2410.00404"]
+    (tmp_path / "labels").mkdir()
+    (tmp_path / "labels/splits.csv").write_text(
+        "arxiv_id,pool,partition\n" + "".join(f"{pid},manual,train\n" for pid in selected))
+    for table, fields in [("bibtex", {"citation_key": "a", "entry_type": "article"}),
+                          ("references", {"ref_arxiv_id": "2301.00001"})]:
+        for index, pid in enumerate([*selected, "2410.11715"]):
+            shard = tmp_path / "data" / table / f"train-{index}.parquet"
+            write_table(from_records([{"arxiv_id": pid, **fields}], table), table, shard)
+    prepare_public_tables(tmp_path)
+    for table in ("bibtex", "references"):
+        for member, expected in [("lieu", selected[:1]), ("minh", selected[1:])]:
+            restored = pq.read_table(tmp_path / "tables" / member / f"{table}.parquet")
+            assert sorted(restored["arxiv_id"].to_pylist()) == sorted(expected)
+
+
+def test_public_download_pins_revision_without_token(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    import huggingface_hub
+
+    from scripts.m3_rank import PUBLIC_REPO, download_public
+    from src.common.config import load_ranges
+
+    label_paths = ["labels/splits.csv", "labels/auto/current.csv",
+                   *(f"labels/manual/{member}.csv" for member in load_ranges())]
+    files = [*label_paths, "labels/work/draft.csv", "labels/archived/old.csv"]
+    info = SimpleNamespace(sha="fixed-sha", siblings=[SimpleNamespace(rfilename=f) for f in files])
+    api = Mock()
+    api.return_value.dataset_info.return_value = info
+    snapshot = Mock()
+    monkeypatch.setattr(huggingface_hub, "HfApi", api)
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", snapshot)
+
+    assert download_public(tmp_path, "main", None) == "fixed-sha"
+    api.assert_called_once_with(token=False)
+    api.return_value.dataset_info.assert_called_once_with(PUBLIC_REPO, revision="main")
+    snapshot.assert_called_once_with(
+        PUBLIC_REPO, repo_type="dataset", revision="fixed-sha", token=False,
+        local_dir=tmp_path,
+        allow_patterns=[*sorted(label_paths), "data/bibtex/*.parquet", "data/references/*.parquet"],
+    )
+    with pytest.raises(ValueError, match="missing labels/auto/missing.csv"):
+        download_public(tmp_path, "main", "missing.csv")
+
+
+def test_public_cli_runs_ablation_with_resolved_revision(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    from scripts import m3_rank
+
+    output = tmp_path / "analysis"
+    download = Mock(return_value="fixed-sha")
+    prepare = Mock()
+    runner = Mock(return_value={})
+    monkeypatch.setattr(m3_rank, "download_public", download)
+    monkeypatch.setattr(m3_rank, "prepare_public_tables", prepare)
+    monkeypatch.setattr("sys.argv", [
+        "m3_ablation", "--public", "--revision", "main", "--auto-file", "current.csv",
+        "--final", "--out", str(output),
+    ])
+
+    m3_rank.main(runner)
+
+    source = download.call_args.args[0]
+    download.assert_called_once_with(source, "main", "current.csv")
+    prepare.assert_called_once_with(source)
+    runner.assert_called_once_with(
+        source, output, group_size=5, auto_file="current.csv", key_maps=None,
+        final=True, revision="fixed-sha",
+    )
