@@ -119,6 +119,27 @@ def dataset_card(counts: dict[str, int], members: tuple[str, ...] = MEMBERS) -> 
              f"phụ trách (dataset đầy đủ của nhóm: <{GROUP_DATASET}>)")
     columns = "\n".join(f"- `{name}`: " + ", ".join(f"`{f.name}`" for f in SCHEMAS[name])
                         for name in TABLES)
+    label_section = ""
+    if set(members) == set(MEMBERS):
+        label_section = """
+
+## Nhãn M3
+
+- `labels/manual/{bao,hai,lieu,minh,nghiem}.csv` chứa nhãn tay theo Range.
+- `labels/auto/*.csv` chứa một lượt nhãn tự động dùng để tái lập.
+- `labels/archived/*.csv` lưu nhãn tay của các bài đã thay.
+- `labels/splits.csv` có ba cột `arxiv_id,pool,partition`. Mỗi Publication thuộc
+  một pool (`manual` hoặc `auto`) và một tập (`train`, `valid` hoặc `test`).
+
+Mỗi CSV nhãn dùng sáu cột chung `arxiv_id,citation_key,ref_arxiv_id,confidence,labeler,note`.
+Nhãn tự động có thể kèm `score`. Cặp `(arxiv_id, citation_key)` định danh entry.
+`ref_arxiv_id` rỗng khi chưa gán được Reference cùng Publication. `confidence`
+nhận `sure` hoặc `unsure`. Với nhãn tay, `unsure` đánh dấu trường hợp cần xem lại
+và có thể đi kèm một đích đề xuất. Với nhãn tự động, `unsure` nghĩa là matcher
+thiếu bằng chứng và để đích rỗng.
+
+[Xem quy tắc gán nhãn](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/blob/main/docs/m3-gan-nhan.md).
+"""
     return f"""---
 pretty_name: arXiv Reference Matching (HCMUS, nhóm 3 KHDL24)
 language:
@@ -156,7 +177,7 @@ Cột:
   Version chỉ có một dòng trong `elements`.
 - Một dòng `hierarchy` là một cạnh nút → cha của một Version.
 - `bibtex` chỉ giữ entry được trích dẫn trong bài.
-"""
+{label_section}"""
 
 
 def build(source: Path, out: Path, members: tuple[str, ...] = MEMBERS) -> dict[str, object]:

@@ -129,8 +129,12 @@ trách M3) xem lại toàn bộ dòng `unsure`.
 
 ## 5. Định dạng file nhãn (chốt C8)
 
-**Nơi lưu:** dataset Hugging Face của nhóm (private), thư mục `labels/`. Nhãn là dữ liệu, không
-commit vào repo code (`CONTRIBUTING.md` mục 4). Repo chỉ chứa tài liệu này và các script.
+Phiếu đang làm và dữ liệu kiểm chéo nằm trên dataset private của nhóm. Bản nhãn dùng để tái lập
+M3 được phát hành trong [dataset public của nhóm](https://huggingface.co/datasets/hcmus-arxiv-reference/arxiv_reference_matching_dataset),
+gồm `labels/manual/`, file đang dùng trong `labels/auto/`, `labels/splits.csv` và
+`labels/archived/`. Phiếu trong `labels/work/` chỉ lưu trên dataset private.
+
+Cấu trúc làm việc trên dataset private:
 
 ```
 labels/
