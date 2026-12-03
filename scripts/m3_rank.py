@@ -151,13 +151,7 @@ def check_range_quotas(splits, owners, group_size):
             raise ValueError(f"Invalid evaluation split for Range {member}: {error}") from error
 
 
-def run(source, output, *, group_size=None, auto_file=None, key_maps=None, final=False,
-        variant="strict-id", model="naive-bayes"):
-    """Fit only on train pairs, score within Publication and write one shard per Range."""
-    if output.exists():
-        raise FileExistsError(output)
-    if variant not in VARIANTS or model not in ("naive-bayes", "logistic"):
-        raise ValueError(f"Unknown model or feature variant: {model}/{variant}")
+def load_inputs(source, group_size, auto_file, key_maps, variant):
     if key_maps is None:
         key_maps = json.loads(DEFAULT_ALIASES.read_text(encoding="utf-8"))
     splits = {}
@@ -226,23 +220,41 @@ def run(source, output, *, group_size=None, auto_file=None, key_maps=None, final
         raise ValueError("Automatic labels do not cover all BibTeX entries")
     if {pid for pid, _ in gold} != splits.keys() or owners.keys() != splits.keys():
         raise ValueError("Missing Publication in labels or M2 tables")
+    for (pid, cite), truth in gold.items():
+        if truth and truth not in refs[pid]:
+            raise ValueError(f"Reference outside Publication: {(pid, cite)} -> {truth}")
+    return splits, gold, abstentions, refs, entries, owners
+
+
+def training_pairs(splits, gold, abstentions, refs, entries, variant):
+    """Yield train-only candidate vectors in the same order as each Publication's refs."""
+    for key, entry in entries.items():
+        pid = key[0]
+        if splits[pid]["partition"] == "train" and key in gold and key not in abstentions:
+            evidence = prepare(entry, variant)
+            pairs = [(rid, features(evidence, ref, rid, variant)) for rid, ref in refs[pid].items()]
+            yield key, pairs
+
+
+def run(source, output, *, group_size=None, auto_file=None, key_maps=None, final=False,
+        variant="strict-id", model="naive-bayes"):
+    """Fit only on train pairs, score within Publication and write one shard per Range."""
+    if output.exists():
+        raise FileExistsError(output)
+    if variant not in VARIANTS or model not in ("naive-bayes", "logistic"):
+        raise ValueError(f"Unknown model or feature variant: {model}/{variant}")
+    splits, gold, abstentions, refs, entries, owners = load_inputs(
+        source, group_size, auto_file, key_maps, variant)
+    unlabeled = entries.keys() - gold.keys()
     histograms = [Counter(), Counter()]
     train_vectors = {}
     vector_ids = {}
-    for key, entry in entries.items():
-        pid = key[0]
-        if key in unlabeled:
-            continue
-        if gold[key] and gold[key] not in refs[pid]:
-            raise ValueError(f"Reference outside Publication: {key} -> {gold[key]}")
-        if splits[pid]["partition"] == "train" and key not in abstentions:
-            evidence = prepare(entry, variant)
-            indices = array("I")
-            for rid, ref in refs[pid].items():
-                vector = features(evidence, ref, rid, variant)
-                indices.append(vector_ids.setdefault(vector, len(vector_ids)))
-                histograms[int(gold[key] == rid)][vector] += 1
-            train_vectors[key] = indices
+    for key, pairs in training_pairs(splits, gold, abstentions, refs, entries, variant):
+        indices = array("I")
+        for rid, vector in pairs:
+            indices.append(vector_ids.setdefault(vector, len(vector_ids)))
+            histograms[int(gold[key] == rid)][vector] += 1
+        train_vectors[key] = indices
     score = fit(histograms, model)
     train_scores = [score(vector) for vector in vector_ids]
     rows = defaultdict(list)
@@ -336,7 +348,7 @@ def download_public(source, revision, auto_file):
     return info.sha
 
 
-def main():
+def main(runner=run):
     parser = argparse.ArgumentParser(description=__doc__)
     inputs = parser.add_mutually_exclusive_group(required=True)
     inputs.add_argument("--source", type=Path)
@@ -347,8 +359,9 @@ def main():
     parser.add_argument("--revision", help="HF dataset revision to evaluate with --hf or --public")
     parser.add_argument("--key-maps", type=Path, help="JSON mapping Publication to sheet-Version M2 citation aliases")
     parser.add_argument("--final", action="store_true", help="Include held-out test metrics")
-    parser.add_argument("--variant", choices=VARIANTS, default="strict-id")
-    parser.add_argument("--model", choices=("naive-bayes", "logistic"), default="naive-bayes")
+    if runner is run:
+        parser.add_argument("--variant", choices=VARIANTS, default="strict-id")
+        parser.add_argument("--model", choices=("naive-bayes", "logistic"), default="naive-bayes")
     args = parser.parse_args()
     key_maps = json.loads(args.key_maps.read_text(encoding="utf-8")) if args.key_maps else None
     if args.auto_file and (Path(args.auto_file).name != args.auto_file or not args.auto_file.endswith(".csv")):
@@ -356,14 +369,18 @@ def main():
     if args.revision and not (args.hf or args.public):
         parser.error("--revision requires --hf or --public")
     options = dict(group_size=5, auto_file=args.auto_file, key_maps=key_maps,
-                   final=args.final, variant=args.variant, model=args.model)
+                   final=args.final)
+    if runner is run:
+        options.update(variant=args.variant, model=args.model)
     if args.public:
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory)
             revision = download_public(source, args.revision, args.auto_file)
             prepare_public_tables(source)
             print("Dataset revision:", revision)
-            print(json.dumps(run(source, args.out, **options), indent=2))
+            if runner is not run:
+                options["revision"] = revision
+            print(json.dumps(runner(source, args.out, **options), indent=2))
         return
     if args.hf:
         os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")
@@ -386,9 +403,11 @@ def main():
                 hf_hub_download(repo, name, repo_type="dataset", revision=revision,
                                 token=settings.hf_token, local_dir=directory)
             print("Dataset revision:", revision)
-            print(json.dumps(run(Path(directory), args.out, **options), indent=2))
+            if runner is not run:
+                options["revision"] = revision
+            print(json.dumps(runner(Path(directory), args.out, **options), indent=2))
         return
-    print(json.dumps(run(args.source, args.out, **options), indent=2))
+    print(json.dumps(runner(args.source, args.out, **options), indent=2))
 
 
 if __name__ == "__main__":

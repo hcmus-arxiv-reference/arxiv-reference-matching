@@ -9,7 +9,8 @@ from scripts.m3_rank import run
 from src.common.schema import from_records, write_table
 
 
-def test_train_only_ranking_and_empty_gold(tmp_path, monkeypatch):
+@pytest.fixture
+def manual_data(tmp_path):
     root = tmp_path / "input"
     ids = ["2410.00001", "2410.00002", "2410.00003"]
     targets = ["2301.00001", "2301.00002"]
@@ -31,6 +32,11 @@ def test_train_only_ranking_and_empty_gold(tmp_path, monkeypatch):
             writer = csv.DictWriter(stream,fieldnames=rows[0])
             writer.writeheader()
             writer.writerows(rows)
+    return root, ids, targets, entries, splits, labels
+
+
+def test_train_only_ranking_and_empty_gold(tmp_path, monkeypatch, manual_data):
+    root, ids, targets, entries, splits, labels = manual_data
     output = tmp_path/"out"
     metrics = run(root,output)
     assert metrics["valid"]["mrr_at_5"] == 1
@@ -134,6 +140,27 @@ def test_range_quota_rejects_globally_balanced_split():
         check_range_quotas(splits, owners, 2)
 
 
+def test_ablation_on_manual_fixture(tmp_path, manual_data):
+    from scripts.m3_ablation import run_analysis
+
+    root, ids, targets, entries, _, _ = manual_data
+    # A valid entry has an explicit but incorrect ID. The no-ID pool must exclude it.
+    next(e for e in entries if (e["arxiv_id"], e["citation_key"]) == (ids[1], "a"))["url"] = (
+        f"https://arxiv.org/abs/{targets[1]}")
+    write_table(from_records(entries, "bibtex"), "bibtex", root/"tables/lieu/bibtex.parquet")
+
+    report = run_analysis(root, tmp_path / "analysis", final=True)
+    assert report["ablation"]["title-only"]["valid"]["first"] == 2
+    # Train has no ID observations. Equal weights leave reference IDs as the tie-break.
+    assert report["no_id"]["strict-id"]["valid"]["targets"] == 1
+    assert report["valid_feature_counts"]["manual"]["id"] == 0
+    assert report["ablation"]["id-only"]["valid"]["mrr_at_5"] == 0.75
+    assert report["no_id"]["authors-logistic"]["test"]["targets"] == 1
+    assert report["official"]["test"]["mrr_at_5_with_empty"] == 0.5
+    assert report["train_errors"] == []
+    assert report["simulation"]["first-half"]["title"]["targets"] == 2
+
+
 def test_public_shards_restore_selected_publications_by_range(tmp_path):
     from scripts.m3_rank import prepare_public_tables
 
@@ -182,3 +209,30 @@ def test_public_download_pins_revision_without_token(tmp_path, monkeypatch):
     )
     with pytest.raises(ValueError, match="missing labels/auto/missing.csv"):
         download_public(tmp_path, "main", "missing.csv")
+
+
+def test_public_cli_runs_ablation_with_resolved_revision(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    from scripts import m3_rank
+
+    output = tmp_path / "analysis"
+    download = Mock(return_value="fixed-sha")
+    prepare = Mock()
+    runner = Mock(return_value={})
+    monkeypatch.setattr(m3_rank, "download_public", download)
+    monkeypatch.setattr(m3_rank, "prepare_public_tables", prepare)
+    monkeypatch.setattr("sys.argv", [
+        "m3_ablation", "--public", "--revision", "main", "--auto-file", "current.csv",
+        "--final", "--out", str(output),
+    ])
+
+    m3_rank.main(runner)
+
+    source = download.call_args.args[0]
+    download.assert_called_once_with(source, "main", "current.csv")
+    prepare.assert_called_once_with(source)
+    runner.assert_called_once_with(
+        source, output, group_size=5, auto_file="current.csv", key_maps=None,
+        final=True, revision="fixed-sha",
+    )
