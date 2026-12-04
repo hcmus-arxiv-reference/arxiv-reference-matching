@@ -39,21 +39,21 @@
     "new_range_hours": 12.07
   },
   "m2": {
-    "_nguon": "Lượt M2 v5 30/11 (commit 2ff0e3d, sau #98, #100, #101; 5 Range, metrics.json của 5 Range cộng lại; ba Range 2508.02872, 2412.08848, 2410.08025 lấy lượt chạy lại khi máy rảnh, bảng giống từng byte lượt đầu). Tổng elements/bibtex sau khử trùng lặp của metrics bằng số dòng dataset (đã kiểm ở v4: 9.778.954 và 1.081.003 = data/hf-build-v6.json). Bảng v5 ở dataset private 437bf2b và dataset public bce59c0a/e95f8ae (elements 9.858.898, bibtex 1.086.391 = data/hf-build-v7.json). versions_parsed_before là lượt v2 (34.933) trước các bản sửa theo traceback. minutes = tổng elapsed_seconds (71,8 phút, như Book m2/tich-hop), 6 worker/Range (không hiện trên poster).",
+    "_nguon": "Lượt M2 v5 30/11 (commit 2ff0e3d, sau #98, #100, #101; 5 Range, metrics.json của 5 Range cộng lại; ba Range 2508.02872, 2412.08848, 2410.08025 lấy lượt chạy lại khi máy rảnh, bảng giống từng byte lượt đầu). Tổng elements/bibtex sau khử trùng lặp của metrics bằng số dòng dataset (đã kiểm ở v4: 9.778.954 và 1.081.003 = data/hf-build-v6.json). Bảng v5 ở dataset private 437bf2b và dataset public bce59c0a/e95f8ae (elements 9.858.898, bibtex 1.086.391 = data/hf-build-v7.json). Ngày 4/12 chạy lại ba Range 2409.18594, 2410.08025, 2409.08594 (cùng commit) trên ổ phân biệt hoa thường để lấy 6 Version mà ổ macOS làm thiếu file (hai file chỉ khác hoa thường); versions_parsed, versions_with_tex, elements_*, bibtex_* là tổng 5 Range sau lượt này, bằng số dòng dataset private 01f41990 và public 4bb9919 (data/hf-build-v8.json, errors []); minutes giữ của lượt 30/11. versions_parsed_before là lượt v2 (34.933) trước các bản sửa theo traceback. minutes = tổng elapsed_seconds (71,8 phút, như Book m2/tich-hop), 6 worker/Range (không hiện trên poster).",
     "run_note": "5 Range, commit 2ff0e3d (sau #100, #101)",
-    "versions_parsed": 36548,
-    "versions_with_tex": 38285,
+    "versions_parsed": 36554,
+    "versions_with_tex": 38291,
     "parse_rate": 95.5,
     "versions_parsed_before": 34933,
-    "elements_before": 14413920,
-    "elements_after": 9858898,
-    "bibtex_before": 19433685,
-    "bibtex_after": 1086391,
+    "elements_before": 14416244,
+    "elements_after": 9861013,
+    "bibtex_before": 19436228,
+    "bibtex_after": 1086705,
     "minutes": 72,
     "failed": 1737
   },
   "m3": {
-    "_nguon": "Lượt chạy lại sau #87 và #99: labels/ trên dataset public e95f8ae (= private 13a0a27), file auto m3-group-20261201-213113.csv (matcher main 2ff0e3d trên M2 v5; precision/recall trên 766 entry nhãn tay train), ranker Naive Bayes strict-id chấm test một lần bằng --final (predictions private 2f2ad5e, 123.812 dòng; docs/m3/13a0a27/metrics.json của PR #94). Đã chạy lại --public --final không token: khớp.",
+    "_nguon": "Lượt chạy lại sau #87 và #99: labels/ trên dataset public e95f8ae (= private 13a0a27), file auto m3-group-20261201-213113.csv (matcher main 2ff0e3d trên M2 v5; precision/recall trên 766 entry nhãn tay train), ranker Naive Bayes strict-id chấm test một lần bằng --final (predictions private 2f2ad5e, 123.812 dòng; docs/m3/13a0a27/metrics.json của PR #94). Đã chạy lại --public --final không token: khớp; chạy lại trên public 4bb9919 (4/12): cùng MRR và predictions giống từng dòng.",
     "manual_pubs": 25,
     "manual_entries": 1224,
     "manual_pairs": 880,
@@ -114,12 +114,12 @@
   },
   "takeaway": "Sửa dữ liệu ở cả 3 giai đoạn, nên 4 đặc trưng đơn giản đủ xếp đúng mọi entry gán tay trên tập test",
   "strip": {
-    "_nguon": "Số dòng 5 bảng của dataset nhóm public (bce59c0a, giữ nguyên ở e95f8ae; data/hf-build-v7.json, errors []): papers, references từ M1; elements, hierarchy, bibtex là M2 v5. predictions có 123.812 dòng (top-5).",
+    "_nguon": "Số dòng 5 bảng của dataset nhóm public 4bb9919 (data/hf-build-v8.json, errors []): papers, references từ M1 (không đổi từ bce59c0a); elements, hierarchy, bibtex là M2 v5 sau lượt chạy lại 4/12. predictions có 123.812 dòng (top-5).",
     "papers": 24977,
     "references": 482947,
-    "elements": 9858898,
-    "hierarchy": 14292094,
-    "bibtex": 1086391
+    "elements": 9861013,
+    "hierarchy": 14294407,
+    "bibtex": 1086705
   },
   "example": {
     "_nguon": "Entry tay có đích thuộc test (bài 2409.12969, Range nghiem), bảng bibtex/references và labels của dataset nhóm public e95f8ae. Điểm tính lại 02/12 bằng fit/features của scripts/m3_rank.py (#94, strict-id, Naive Bayes học trên train sau #87); hạng 2 hòa điểm giữa hai ứng viên, ghi ứng viên đứng trước theo thứ tự xếp hạng (2406.09246). Đây là entry duy nhất trong 143 entry vừa không ghi arXiv ID vừa có tiêu đề không trùng hoàn toàn. [[…]] đánh dấu chữ khác nhau giữa hai bên.",

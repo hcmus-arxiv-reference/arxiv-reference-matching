@@ -17,27 +17,27 @@ Range của từng người: [`configs/ranges.toml`](configs/ranges.toml).
 Báo cáo (Jupyter Book):
 <https://hcmus-arxiv-reference.github.io/Jupyter-Notebook-report-for-mile1/>.
 
-## Trạng thái (2026-11-10)
+## Trạng thái nộp bài (4/12/2026)
+
+Dataset nộp (public, không cần token):
+[`hcmus-arxiv-reference/arxiv_reference_matching_dataset`](https://huggingface.co/datasets/hcmus-arxiv-reference/arxiv_reference_matching_dataset),
+gồm 6 bảng của đề và thư mục `labels/` (nhãn tay, nhãn tự động, `splits.csv`).
 
 - **M1 – Crawling:** `src/crawl/` là Engine duy nhất trên `main`
   ([ADR 0001](docs/adr/0001-src-crawl-la-khung-duy-nhat.md)); mọi lệnh crawl
   (`src.milestone1_crawler`, `scripts.crawl_range`, `scripts.crawl`) đều chạy `CrawlPipeline`.
   Discovery theo lô (`BatchedDiscovery`) và tải references song song với source là
   đóng góp của Liệu (`langtucod0n`), nay là cách cài đặt mặc định.
-  - Range của Bảo (`2508.02872`–`2508.07871`): snapshot 25/10 có 4.941/5.000
-    Publication hoàn chỉnh; 59 Publication còn thiếu, phần lớn do arXiv trả HTTP 404. Từ C11 (19/11) Version 404 có bản ghi rỗng:
-    chạy bù trên bản sao 59 bài đó cho 59/59 hoàn chỉnh.
-  - Benchmark chính thức: mỗi thành viên chạy notebook Colab trên Range của mình ở tag
-    `m1-bench-v5` (Range đã chạy với v4 chỉ cần chạy bù v5). Kết quả được chép vào repo báo cáo.
-- **M2 – Parsing (cập nhật 24/11):** đã ghép Source, Structure, Leaves,
-  Normalize và BibTeX thật, xuất ba bảng bằng `scripts.parse_range`, có dùng sidecar
-  bibliography và root đã review (thuật ngữ trong `CONTEXT.md`).
-  Bộ mẫu 100 Publication / 148 Version: 95 Publication thành công, độ phủ Version
-  95,95%; còn 6 Version lỗi và 5 citation key thiếu entry (key vắng trong `.bib` của
-  tác giả). Cả 5 Range (24/11, commit `c813d20`, có chọn file gốc theo ADR 0005):
-  22.833/24.977 Publication parse đủ (91,4%). Interface: [m2-interfaces](docs/m2-interfaces.md).
-- **M3 – Matching:** xem [phân tích đặc trưng, mô hình và MRR@5 chính thức](docs/m3-xep-hang.md) và [quy ước gán nhãn](docs/m3-gan-nhan.md). Việc còn lại, người phụ trách và hạn nằm trong
-  milestone ["Nộp bài 4/12"](https://github.com/hcmus-arxiv-reference/arxiv-reference-matching/milestone/2).
+  24.948/25.000 Publication hoàn chỉnh trên 5 Range; Version arXiv trả 404/410 cho `/src/`
+  có bản ghi rỗng (C11). Benchmark chính thức chạy trên Colab ở tag `m1-bench-v5`, kết quả trong Book.
+- **M2 – Parsing:** code chốt ở commit `2ff0e3d` (30/11). Trên 5 Range, 36.554/38.291 Version có
+  TeX parse thành cây Element (95,5%); mỗi Version lỗi có một dòng log kèm mã lý do. Bảng nộp của ba
+  Range 2409.18594, 2410.08025, 2409.08594 được chạy lại ngày 4/12 (cùng commit) trên ổ phân biệt
+  hoa thường, vì ổ macOS làm thiếu file ở 6 Version có hai file chỉ khác hoa thường. Hạn chế còn
+  lại và hướng sửa: Book, chương M2, trang Hạn chế. Interface: [m2-interfaces](docs/m2-interfaces.md).
+- **M3 – Matching:** xem [phân tích đặc trưng, mô hình và MRR@5 chính thức](docs/m3-xep-hang.md) và
+  [quy ước gán nhãn](docs/m3-gan-nhan.md). MRR@5 trên test: 1,000 (227 entry có đích), 0,732 khi tính
+  cả nhãn tay rỗng (310 entry); cách tái lập ở mục [Xếp hạng Reference](#xếp-hạng-reference-và-mrr5-m3).
 - Tag đã chốt: `m1-crawl-v1` (Engine M1), `m1-bench-v5` (code benchmark Colab;
   `m1-bench-v1` đến `m1-bench-v4` đã thay thế).
 
