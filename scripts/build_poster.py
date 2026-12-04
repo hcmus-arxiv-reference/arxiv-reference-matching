@@ -41,7 +41,7 @@ MUTED = RGBColor(0x5B, 0x66, 0x70)
 CARD = RGBColor(0xF1, 0xF3, 0xF5)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
 HEAD_FONT = BODY_FONT = "Arial"   # một họ chữ cho cả poster
-MONO_FONT = "Consolas"
+MONO_FONT = "Courier New"  # có sẵn trên cả Windows và macOS (Consolas không có trên Mac)
 PENDING = "đang đo"          # ô số liệu chưa có (giá trị null trong configs/poster.json)
 
 
@@ -331,9 +331,12 @@ def features(slide, x, y, w, d):
     ch.plots[0].gap_width = 55
     ch.value_axis.visible = False
     ch.value_axis.has_major_gridlines = False
-    pt_ = ch.plots[0].series[0].points[len(rates) - 1]
-    pt_.format.fill.solid()
-    pt_.format.fill.fore_color.rgb = RED
+    # Trục cố định 0–120: cột 100% cao như nhau ở mọi phần mềm và còn chỗ cho nhãn số phía trên.
+    ch.value_axis.minimum_scale, ch.value_axis.maximum_scale = 0, 120
+    for point, v in zip(ch.plots[0].series[0].points, rates):
+        if v == max(rates):  # mọi mức đạt tỉ lệ cao nhất (mức 4 và 5 đều 100%) tô màu nhấn
+            point.format.fill.solid()
+            point.format.fill.fore_color.rgb = RED
     for point, v in zip(ch.plots[0].series[0].points, rates):
         dl = point.data_label
         dl.position = XL_LABEL_POSITION.OUTSIDE_END
