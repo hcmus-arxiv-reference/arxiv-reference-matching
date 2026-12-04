@@ -99,15 +99,16 @@
     "notes": ["Một dòng là một BibTeX entry; đích chọn trong Reference của chính bài.", "Đích trống: nhãn tay = không có Reference phù hợp; nhãn tự động sure = mẫu âm, unsure bị bỏ. Entry rỗng không vào MRR chính."]
   },
   "features": {
+    "_nguon_big": "big/cap: cùng số với cột why, viết dạng số lớn cho poster.",
     "_nguon_ablation": "ablation = MRR@5 trên entry tay có đích của valid (164) khi bỏ riêng đặc trưng đó; cấu hình đầy đủ 1,000. Nguồn: docs/m3/13a0a27/metrics.json (#94), ablation.without-*.valid.",
     "_nguon": "load_inputs/training_pairs/features của scripts/m3_rank.py (#94, strict-id) trên 15 bài gán tay thuộc train, dataset public e95f8ae (M2 v5, nhãn sau #87, #99); 766 entry, 35.148 cặp, 573 cặp đúng. Tính lại 02/12.",
     "pairs": 35148,
     "positives": 573,
     "rows": [
-      {"name": "Tiêu đề", "calc": "Jaccard từ của tiêu đề, 5 mức", "why": "Trùng hoàn toàn: 554/554 cặp đúng", "ablation": 0.9878},
-      {"name": "Tác giả", "calc": "Jaccard tên tác giả, 5 mức", "why": "Mức ≥ 4: 118/122 cặp đúng; mức 0: 17/34.072", "ablation": 1.0},
-      {"name": "Năm", "calc": "|năm entry − năm S2|: 0, 1, ≥ 2", "why": "Lệch 0 năm: 9,9% đúng; ≥ 2 năm: 0,20%", "ablation": 1.0},
-      {"name": "arXiv ID", "calc": "Entry ghi arXiv ID của ứng viên", "why": "Trùng ID: 103/103 cặp đúng", "ablation": 1.0}
+      {"name": "Tiêu đề", "calc": "Jaccard từ của tiêu đề, 5 mức", "why": "Trùng hoàn toàn: 554/554 cặp đúng", "ablation": 0.9878, "big": "554/554", "cap": "cặp trùng hoàn toàn tiêu đề đều là cặp đúng"},
+      {"name": "Tác giả", "calc": "Jaccard tên tác giả, 5 mức", "why": "Mức ≥ 4: 118/122 cặp đúng; mức 0: 17/34.072", "ablation": 1.0, "big": "118/122", "cap": "cặp trùng tác giả mức ≥ 4 là cặp đúng; mức 0: 17/34.072"},
+      {"name": "Năm", "calc": "|năm entry − năm S2|: 0, 1, ≥ 2", "why": "Lệch 0 năm: 9,9% đúng; ≥ 2 năm: 0,20%", "ablation": 1.0, "big": "9,9% · 0,2%", "cap": "tỉ lệ cặp đúng khi lệch 0 năm · khi lệch ≥ 2 năm"},
+      {"name": "arXiv ID", "calc": "Entry ghi arXiv ID của ứng viên", "why": "Trùng ID: 103/103 cặp đúng", "ablation": 1.0, "big": "103/103", "cap": "cặp có entry ghi đúng arXiv ID là cặp đúng"}
     ],
     "title_buckets": {"labels": ["0", "1", "2", "3", "4", "5"], "rate": [0.0000, 0.0000, 0.0120, 0.3000, 1.0000, 1.0000]},
     "author_buckets": {"labels": ["0", "1", "2", "3", "4", "5"], "rate": [0.0005, 0.1776, 0.6918, 0.8490, 0.9828, 0.9531]}
